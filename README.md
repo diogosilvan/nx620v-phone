@@ -1,0 +1,76 @@
+# NX620v Phone
+
+A phone line **inside the TP-Link NX620v 5G router**: calls through any SIP app, IP phone or PBX in your home, using the SIM that is already in the router.
+
+> **Experimental, no warranty, use at your own risk. Never rely on it for emergency calls:** `mdd-sip` refuses emergency numbers. Calls are charged according to your plan. Not affiliated with TP-Link or with any carrier.
+
+These four programs are an optional component of [NX620v Suite](https://github.com/londresarthur/nx620v-suite), kept apart because of their size and license. The panel downloads, configures and watches them. The panel with the **Phone** tab is still on a [development branch](https://github.com/diogosilvan/nx620v-suite/tree/feat/vowifi).
+
+```text
+                    ┌─ mdd-volte ── the router's own modem ── VoLTE ──────── carrier
+SIP app ── mdd-sip ─┤
+                    └─ mdd-vowifi ─ IPsec tunnel over the internet, VoWiFi ─ carrier
+                          └─ mdd-aka-at ── AT commands ── SIM
+```
+
+| Package | Program | What it does | Guide |
+|---|---|---|---|
+| **phone** | `mdd-sip` | SIP extension with G.722, PCMA and PCMU | [SIP extension](docs/SIP_EXTENSION.md) |
+| | `mdd-volte` | Uses the calls of the router's modem. The recommended path. | [VoLTE line](docs/VOLTE_LINE.md) |
+| **vowifi** (optional) | `mdd-vowifi` | VoWiFi engine, a backup for VoLTE | [Changes](docs/CHANGES.md) |
+| | `mdd-aka-at` | Connects the engine to the SIM, and stores received SMS | [AT SIM bridge](docs/AT_SIM_BRIDGE.md) |
+
+Only one path is registered at a time.
+
+## Status
+
+Tested in December 2026 on one NX620v, with Brazilian carriers:
+
+| Network | VoLTE | VoWiFi |
+|---|---|---|
+| 724-11 | calls in both directions | calls in both directions, SMS received |
+| 724-77 | calls worked | refused by the carrier |
+| 724-02 | did not register | server not found in public DNS |
+
+- **Sending SMS is not proven:** a carrier accepted the messages and then reported them as not delivered.
+- **Longest test:** 70 minutes, over VoWiFi. Several hours have not been tested.
+- **Key renewal requested by the carrier is refused** in VoWiFi. If the carrier then closes the tunnel, the line connects again.
+- **`mdd-volte` works only on the NX620v**, because it uses that router's modem commands and sound device.
+
+## Build
+
+Go 1.26.3 or newer. Three programs need nothing else:
+
+```sh
+cd providers/vowifi-go
+for p in mdd-sip mdd-volte mdd-aka-at; do
+  CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o $p ./cmd/$p
+done
+```
+
+`mdd-vowifi` also needs the AMR codecs, as static libraries. [The release workflow](.github/workflows/release.yml) has the complete recipe: it fetches the compiler and the codecs, checks their hashes, runs the tests, builds and packs.
+
+To publish a version, push a tag such as `v0.2.1`. The result is a pre-release with both packages and their checksums, which the panel then needs.
+
+## Layout
+
+The folders and module names are the same as in [mdd-sim-gateway](https://github.com/diogosilvan/mdd-sim-gateway), so fixes can be compared and moved in both directions.
+
+| Folder | Content |
+|---|---|
+| `providers/vowifi-go` | the four programs and the VoWiFi provider |
+| `providers/vowifi-go/upstream/vowifi-go` | modified copy of [vowifi-go](https://github.com/boa-z/vowifi-go) |
+| `go-runtime` | shared packages: local API, media and state |
+| `tools` | codec build and packaging |
+
+The complete gateway, with its server, web interface and agents, is not here.
+
+## Privacy
+
+Configuration files hold the identity of the line and access tokens. Keep them private (mode `0600`) and never publish them. Use the real IMEI of the device, and only your own line.
+
+## License
+
+`providers/vowifi-go` is AGPL-3.0-only, and `go-runtime` is GPL-3.0-only. The programs combine both, as section 13 of these licenses allows. See [NOTICE](NOTICE), [LICENSE](LICENSE), the [AGPL text](providers/vowifi-go/upstream/vowifi-go/LICENSE) and the [notices of the original projects](docs/upstream-notices).
+
+Thanks to the authors of [mdd-sim-gateway](https://github.com/MddIdd/mdd-sim-gateway), its [Go version](https://github.com/lovitus/mdd-sim-gateway) and [vowifi-go](https://github.com/boa-z/vowifi-go), on which all of this depends.

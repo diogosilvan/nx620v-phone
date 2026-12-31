@@ -1,0 +1,25 @@
+MDD Sim Gateway
+Copyright (C) 2026 MDD Sim Gateway contributors
+
+This repository continues GPL-3.0-only work from MddIdd/mdd-sim-gateway and is a
+derivative of pagecat/vowifi_gateway (MIT, Copyright (c) 2026 pagecat).
+The original copyright and permission notices remain in THIRD_PARTY_LICENSES.md.
+Historical SWu-IKEv2, Asterisk integration and other lineage notices are retained
+in docs/archive/2026-09-20/NOTICE and THIRD_PARTY_LICENSES.md; they are historical
+attribution, not a list of currently running services.
+
+The active runtime is Go Core, the AGPL-3.0-only VoWiFi Provider and the unified
+Agent with manifest-listed native components. Provider corresponding source and
+license/source notices are included with releases. Current dependencies, data
+provenance and independently licensed paths are documented in THIRD_PARTY_LICENSES.md.
+No Python Control, Asterisk/VPCD service or proprietary codec_opus is built or
+installed by the current release entrypoints. Deleting retired sources does not
+relicense historical copies or waive their redistribution obligations.
+
+The unmodified Twemoji Mozilla color font is retained from Mozilla's twemoji-colr
+project (Apache-2.0); Twemoji visual designs are Copyright Twitter, Inc. and other
+contributors and licensed under CC-BY-4.0. Embedded APN data retains its original
+public-domain dedication and authors inside serviceproviders.xml.
+
+No upstream project, carrier or hardware vendor endorses MDD Sim Gateway.
+Product/project names remain trademarks of their respective owners.

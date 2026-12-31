@@ -1,0 +1,14 @@
+/dist/
+__pycache__/
+*.pyc
+.venv/
+.env
+.env.*
+# line configuration: identities, keys and tokens
+*.jsonl
+config.json
+*.pem
+*.key
+.vscode/
+.idea/
+.DS_Store

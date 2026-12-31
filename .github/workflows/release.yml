@@ -1,0 +1,78 @@
+# Builds the two packages from source and publishes them as a pre-release.
+# To release: push a tag such as v0.2.1. The panel needs the checksums of the published files.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GOFLAGS: -mod=readonly
+      WORK: ${{ github.workspace }}/../nx620v
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: providers/vowifi-go/go.sum
+
+      - name: Fetch the C compiler and the AMR codecs, checking their hashes
+        run: |
+          set -euo pipefail
+          mkdir -p "$WORK/src" "$WORK/bin" "$WORK/out"
+          python3 -m venv "$WORK/zig"
+          echo 'ziglang==0.17.1 --hash=sha256:ea6cc5d87b033cf0aedfbc8f9549a908cae6c50ac31f1698188fa48a74524b54' > "$WORK/zig.txt"
+          "$WORK/zig/bin/pip" install -q --only-binary :all: --require-hashes -r "$WORK/zig.txt"
+          cd "$WORK/src"
+          curl -sSfLO https://deb.debian.org/debian/pool/main/o/opencore-amr/opencore-amr_0.1.6.orig.tar.gz
+          curl -sSfLO https://deb.debian.org/debian/pool/main/v/vo-amrwbenc/vo-amrwbenc_0.1.3.orig.tar.gz
+          sha256sum -c <<'SUMS'
+          483eb4061088e2b34b358e47540b5d495a96cd468e361050fae615b1809dc4a1  opencore-amr_0.1.6.orig.tar.gz
+          5652b391e0f0e296417b841b02987d3fd33e6c0af342c69542cbb016a71d9d4e  vo-amrwbenc_0.1.3.orig.tar.gz
+          SUMS
+          for f in *.tar.gz; do tar xzf "$f"; done
+
+      - name: Test the extension, the SIM bridge and the VoLTE line
+        working-directory: providers/vowifi-go
+        env:
+          CGO_ENABLED: 0
+        run: go test -count=1 ./cmd/mdd-sip ./cmd/mdd-aka-at ./internal/volte
+
+      - name: Build the programs
+        working-directory: providers/vowifi-go
+        run: |
+          set -euo pipefail
+          export GOOS=linux GOARCH=arm64
+          for p in mdd-sip mdd-volte mdd-aka-at; do
+            CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags='-s -w' -o "$WORK/bin/$p" "./cmd/$p"
+          done
+          ZIG=$(echo "$WORK"/zig/lib/python3*/site-packages/ziglang/zig)
+          python3 ../../tools/build-amr-codecs.py "$ZIG" "$WORK/src" "$WORK/codecs"
+          export CGO_ENABLED=1 GOARM64=v8.2 CGO_CFLAGS=-O2 PKG_CONFIG_LIBDIR="$WORK/codecs/lib/pkgconfig"
+          export CC="$ZIG cc -target aarch64-linux-musl" CXX="$ZIG c++ -target aarch64-linux-musl"
+          go build -trimpath -buildvcs=false -ldflags='-s -w -linkmode external -extldflags "-static"' -o "$WORK/bin/mdd-vowifi" ./cmd/mdd-vowifi
+
+      - name: Pack
+        run: |
+          set -euo pipefail
+          export GOMODCACHE="$(go env GOMODCACHE)" GOROOT="$(go env GOROOT)"
+          python3 tools/package-nx620v.py "${GITHUB_REF_NAME#v}" "$WORK/bin" "$WORK/src" go "$WORK/out"
+          cd "$WORK/out" && sha256sum *.tar.gz | tee SHA256SUMS.txt
+          echo "::notice::$(tr '\n' ' ' < SHA256SUMS.txt)"
+
+      - name: Publish the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease \
+            --title "NX620v phone packages ${GITHUB_REF_NAME#v}" \
+            --notes-file docs/RELEASE_NOTES.md "$WORK"/out/*

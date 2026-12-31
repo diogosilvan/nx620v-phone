@@ -1,0 +1,32 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [go-runtime, providers/vowifi-go, providers/vowifi-go/upstream/vowifi-go]
+    defaults:
+      run:
+        working-directory: ${{ matrix.module }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: ${{ matrix.module }}/go.sum
+      - name: Install the AMR codecs
+        if: matrix.module == 'providers/vowifi-go'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq pkg-config libopencore-amrnb-dev libopencore-amrwb-dev libvo-amrwbenc-dev
+      - run: go vet ./...
+      - run: go test -race -count=1 -timeout 5m ./...

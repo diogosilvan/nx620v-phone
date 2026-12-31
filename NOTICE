@@ -1,0 +1,19 @@
+NX620v Phone
+Copyright (C) 2026 NX620v Phone contributors
+
+This repository holds the part of diogosilvan/mdd-sim-gateway that its four router programs
+need. That project is a fork of lovitus/mdd-sim-gateway, at commit
+b857dc2, which continues MddIdd/mdd-sim-gateway and derives from pagecat/vowifi_gateway
+(MIT, Copyright (c) 2026 pagecat).
+
+It includes a modified copy of boa-z/vowifi-go (AGPL-3.0), at commit
+1e9c6e6adbfcd9667695149d5ecb0f71cd062f07, in providers/vowifi-go/upstream/vowifi-go.
+providers/vowifi-go/UPSTREAM.md and docs/CHANGES.md describe the modifications, made in 2026.
+
+go-runtime is under the GNU GPL 3.0 only (LICENSE). providers/vowifi-go is under the GNU
+AGPL 3.0 only (providers/vowifi-go/upstream/vowifi-go/LICENSE).
+
+The notices of the original projects are kept unchanged in docs/upstream-notices. They also
+mention programs and components that are not part of this repository.
+
+No carrier, hardware vendor or author of the original projects endorses this one.
