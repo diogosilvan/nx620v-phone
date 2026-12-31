@@ -417,7 +417,8 @@ func TestDrainSIPUDPFinalResponsesConsumesMatchedDuplicateFinal(t *testing.T) {
 		wrote <- err
 	}()
 
-	drainSIPUDPFinalResponses(context.Background(), client, msg, 20*time.Millisecond)
+	// The pipe has no buffer: if the writer started after the drain ended, it would block forever.
+	drainSIPUDPFinalResponses(context.Background(), client, msg, 500*time.Millisecond)
 	if err := <-wrote; err != nil {
 		t.Fatalf("server.Write() error = %v", err)
 	}

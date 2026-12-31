@@ -102,7 +102,7 @@ Base: `lovitus/mdd-sim-gateway` at `b857dc2`. Changes made in December 2026. Eac
 
 ## Separate repository
 
-The four programs were first developed in [diogosilvan/mdd-sim-gateway](https://github.com/diogosilvan/mdd-sim-gateway), up to commit `d23bcba`. This repository keeps only the packages they use, with their tests. Two tests of the Android agent's file formats were left out, because the agent is not here. At the split, `mdd-sip`, `mdd-volte` and `mdd-aka-at` built from both places were identical, and the code of `mdd-vowifi` was the same. Since then, `mdd-sip` sets the logger of its SIP library once, at start, because several extensions in one process (as in the tests) wrote to it at the same time.
+The four programs were first developed in [diogosilvan/mdd-sim-gateway](https://github.com/diogosilvan/mdd-sim-gateway), up to commit `d23bcba`. This repository keeps only the packages they use, with their tests. Two tests of the Android agent's file formats were left out, because the agent is not here. At the split, `mdd-sip`, `mdd-volte` and `mdd-aka-at` built from both places were identical, and the code of `mdd-vowifi` was the same. Since then, `mdd-sip` sets the logger of its SIP library once, at start, because several extensions in one process (as in the tests) wrote to it at the same time. That was the only data race that `go test -race` found here. A test of `vowifi-go` that could block forever on a slow computer also got more time.
 
 ## Tests
 
