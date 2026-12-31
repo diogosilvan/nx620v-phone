@@ -131,6 +131,11 @@ type server struct {
 	current  *call
 }
 
+// The library would log phone numbers.
+var quiet = slog.New(slog.NewTextHandler(io.Discard, nil))
+
+func init() { sip.SetDefaultLogger(quiet) }
+
 func newServer(ctx context.Context, cfg config) (*server, error) {
 	if err := cfg.validate(); err != nil {
 		return nil, err
@@ -145,8 +150,6 @@ func newServer(ctx context.Context, cfg config) (*server, error) {
 		return nil, err
 	}
 	at = conn.LocalAddr().(*net.UDPAddr).AddrPort()
-	quiet := slog.New(slog.NewTextHandler(io.Discard, nil)) // the library would log phone numbers
-	sip.SetDefaultLogger(quiet)
 	s := &server{cfg: cfg, ip: at.Addr().Unmap(), laddr: sip.Addr{IP: at.Addr().AsSlice(), Port: int(at.Port())}, guard: newGuard(cfg.User, cfg.Password),
 		engine: engine, ctx: ctx, contacts: map[string]contact{}, prefix: "sip-" + strconv.FormatInt(time.Now().UnixMilli(), 36)}
 	s.tp = sip.NewTransportLayer(net.DefaultResolver, sip.NewParser(), nil, sip.WithTransportLayerLogger(quiet))
