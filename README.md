@@ -29,8 +29,10 @@ Tested in December 2026 on one NX620v, with Brazilian carriers:
 | Network | VoLTE | VoWiFi |
 |---|---|---|
 | 724-11 | calls in both directions | calls in both directions, SMS received |
+| 724-10 | calls worked (5G SA with EPS Fallback to LTE and Fast Return to 5G SA) | not tested |
+| 724-03 | outgoing call worked with G.722 RTP audio | not tested |
 | 724-77 | calls worked | refused by the carrier |
-| 724-02 | did not register | server not found in public DNS |
+| 724-02 | uses the same TIM IMS profile (`UA_net_ipsec=0`) as 724-03 | server not found in public DNS |
 
 - **Sending SMS is not proven:** a carrier accepted the messages and then reported them as not delivered.
 - **Longest test:** 70 minutes, over VoWiFi. Several hours have not been tested.

@@ -97,8 +97,9 @@ func (f *Factory) Start(ctx context.Context) (service.Runtime, error) {
 	if err != nil {
 		return nil, &service.StageError{Layer: "ims", Code: "volte_switch_unavailable", Err: err}
 	}
-	if !was { // the switch may be read late, but a registered modem had it on
-		was, _ = registered(f.Modem.AT(ctx, "AT+CIREG?"))
+	alreadyReg, _ := registered(f.Modem.AT(ctx, "AT+CIREG?"))
+	if !was && alreadyReg { // the switch may be read late, but a registered modem had it on
+		was = true
 	}
 	life, cancel := context.WithCancel(context.Background())
 	l := &line{f: f, ctx: life, cancel: cancel, restoreIMS: !was, done: make(chan struct{})}
@@ -110,14 +111,37 @@ func (f *Factory) Start(ctx context.Context) (service.Runtime, error) {
 		log.Printf("volte: not started, %s: %s", code, strings.ReplaceAll(err.Error(), "\n", "; "))
 		return nil, &service.StageError{Layer: "ims", Code: code, Err: err}
 	}
+	changed := false
+	if !alreadyReg {
+		changed = f.provision(ctx)
+		if ctx.Err() != nil {
+			return fail("volte_not_registered", ctx.Err())
+		}
+	}
 	if err = f.Modem.SetIMS(ctx, true); err != nil {
 		return fail("volte_switch_failed", err)
 	}
+	if changed {
+		f.Modem.AT(ctx, "AT+EIMSCFG=1,0,0,1,1,1")
+	}
 	limit, stop := context.WithTimeout(ctx, f.RegisterTimeout)
 	defer stop()
+	fallbackAt := time.Now().Add(f.RegisterTimeout / 2)
+	flipped := false
 	for {
 		if yes, _ := registered(f.Modem.AT(limit, "AT+CIREG?")); yes {
 			break
+		}
+		if !flipped && time.Now().After(fallbackAt) {
+			flipped = true
+			if next, ok := f.flipIPsec(limit); ok {
+				log.Printf("volte: registration pending, retrying with UA_net_ipsec=%s", next)
+				if err = f.Modem.SetIMS(limit, true); err != nil {
+					return fail("volte_switch_failed", err)
+				}
+				f.Modem.AT(limit, "AT+EIMSCFG=1,0,0,1,1,1")
+				continue
+			}
 		}
 		if wait(limit, f.Poll) != nil {
 			return fail("volte_not_registered", errors.New("the modem did not register for VoLTE"))
