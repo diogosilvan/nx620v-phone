@@ -98,7 +98,8 @@ Base: `lovitus/mdd-sim-gateway` at `b857dc2`. Changes made in December 2026. Eac
 ## New programs
 
 - **`cmd/mdd-aka-at`:** [AT SIM bridge](AT_SIM_BRIDGE.md). Used on a carrier under an earlier name; the version here has the same logic, translated and with a configurable AT program.
-- **`cmd/mdd-sip`:** [SIP extension](SIP_EXTENSION.md). Used with an Android phone on a carrier, over VoWiFi and VoLTE. G.722 with a real phone was not confirmed.
+- **`cmd/mdd-sip`:** [SIP extension](SIP_EXTENSION.md). Used with an Android phone on a carrier, over VoWiFi and VoLTE, and with G.722 RTP on an outgoing VoLTE call (724-03).
+- **`cmd/mdd-volte` (`internal/volte/provision.go`, `internal/volte/line.go`):** [VoLTE line](VOLTE_LINE.md). Provisions the minimal MediaTek IMS NVRAM keys (`voice_support=1`, `sms_support=1`, `mncmcc_pass_flag=0`, `nw_vops_rule=0`, `user_agent="TP-Link NX620v"` replacing `"VoLTE/WFC UA"`, and carrier-aware `UA_net_ipsec` with automatic `1`/`0` fallback for unknown networks). Seen on carriers 724-03 (VoLTE + G.722 RTP) and 724-10 (5G SA with EPS Fallback to VoLTE and Fast Return).
 
 ## Separate repository
 
