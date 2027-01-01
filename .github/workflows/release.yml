@@ -57,23 +57,19 @@ jobs:
           CGO_ENABLED: 0
         run: go test -count=1 ./cmd/mdd-sip ./cmd/mdd-volte ./cmd/mdd-aka-at ./internal/program/extension ./internal/program/simbridge ./internal/program/modemline ./internal/volte
 
-      - name: Build the programs
+      - name: Build the program
         working-directory: providers/vowifi-go
         run: |
           set -euo pipefail
           export GOOS=linux GOARCH=arm64
-          for p in mdd-sip mdd-volte mdd-aka-at; do
-            CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags='-s -w' -o "$WORK/bin/$p" "./cmd/$p"
-          done
           ZIG=$(echo "$WORK"/zig/lib/python3*/site-packages/ziglang/zig)
           python3 ../../tools/build-amr-codecs.py "$ZIG" "$WORK/src" "$WORK/codecs"
           export CGO_ENABLED=1 GOARM64=v8.0 CGO_CFLAGS=-O2 PKG_CONFIG_LIBDIR="$WORK/codecs/lib/pkgconfig"
           export CC="$ZIG cc -target aarch64-linux-musl" CXX="$ZIG c++ -target aarch64-linux-musl"
-          go build -trimpath -buildvcs=false -ldflags='-s -w -linkmode external -extldflags "-static"' -o "$WORK/bin/mdd-vowifi" ./cmd/mdd-vowifi
-          # The four in one file, without inlining: smaller, for the little space of the routers.
+          # Without inlining: smaller, for the little space of the routers.
           go build -trimpath -buildvcs=false -gcflags=all=-l -ldflags='-s -w -linkmode external -extldflags "-static"' -o "$WORK/bin/mdd-phone" ./cmd/mdd-phone
 
-      - name: Pack
+      - name: Pack for the NX620v
         run: |
           set -euo pipefail
           export GOMODCACHE="$(go env GOMODCACHE)" GOROOT="$(go env GOROOT)"
