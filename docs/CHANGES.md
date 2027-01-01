@@ -118,7 +118,7 @@ The four programs were first developed in [diogosilvan/mdd-sim-gateway](https://
 - **`openwrt/gx3000-vowifi`:** service, LuCI page and package for the GX3000.
 - **Result:** registration and outgoing calls seen on a carrier (724-11): registration with this version, and an outgoing call with a shell version of the same QMI requests. Not yet run on an NX620v.
 
-## Next version: one program
+## 0.3.1: one program
 
 - **`cmd/mdd-phone`:** the four programs in one file, because they share almost all of their code. Their code moved from `cmd/mdd-*` to `internal/program`, without changes. `cmd/mdd-*` still builds each one alone, but they are no longer released.
 - **Packages:** `gx3000-vowifi` now carries `mdd-phone`. The new `nx620v-all` has it too and replaces `nx620v-phone` and `nx620v-vowifi`. The panel of the NX620v must change to use it, running `mdd-phone NAME ARGUMENTS`; until then it stays on 0.2.2.
@@ -149,3 +149,10 @@ Several tests need cgo and the AMR libraries. On Windows, `TestBoltOperationStor
 `tools/package-nx620v.py` writes `nx620v-all`, with `mdd-phone`: the four programs in one file.
 
 It carries the licenses of what is linked into the program and names the commit it was built from.
+
+## 0.3.4: new name
+
+- **Repository:** `nx620v-phone` is now `router-phone`, because it serves two routers. Old links lead to the new address. The package names stay the same.
+- **Releases** are no longer marked as pre-releases. The project is still experimental.
+- **Programs:** no change since 0.3.3.
+- **Result:** on an NX620v, 0.3.3 registered on a carrier (724-11) over VoLTE and over VoWiFi, and a phone connected to the extension. No call was seen with it yet.

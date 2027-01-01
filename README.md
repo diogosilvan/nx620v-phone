@@ -1,10 +1,10 @@
-# NX620v Phone
+# Router Phone
 
-A phone line **inside the TP-Link NX620v 5G router**: calls through any SIP app, IP phone or PBX in your home, using the SIM that is already in the router.
+A phone line **inside your 5G router**, the TP-Link NX620v or the Intelbras GX3000 with OpenWrt: calls through any SIP app, IP phone or PBX in your home, using the SIM that is already in the router.
 
-> **Experimental, no warranty, use at your own risk. Never rely on it for emergency calls:** `mdd-sip` refuses emergency numbers. Calls are charged according to your plan. Not affiliated with TP-Link or with any carrier.
+> **Experimental, no warranty, use at your own risk. Never rely on it for emergency calls:** `mdd-sip` refuses emergency numbers. Calls are charged according to your plan. Not affiliated with TP-Link, Intelbras or any carrier.
 
-These four programs are an optional component of [NX620v Suite](https://github.com/londresarthur/nx620v-suite), kept apart because of their size and license. The panel downloads, configures and watches them.
+On the NX620v, it is an optional component of [NX620v Suite](https://github.com/londresarthur/nx620v-suite), kept apart because of its size and license: the panel downloads, configures and watches it. On the GX3000, it is an [OpenWrt package](openwrt/gx3000-vowifi) with its own page.
 
 ```text
                     ┌─ mdd-volte ── the router's own modem ── VoLTE ──────── carrier
@@ -13,16 +13,18 @@ SIP app ── mdd-sip ─┤
                           └─ mdd-aka-at ── AT commands ── SIM
 ```
 
-| Package | Program | What it does | Guide |
-|---|---|---|---|
-| **phone** | `mdd-sip` | SIP extension with G.722, PCMA and PCMU | [SIP extension](docs/SIP_EXTENSION.md) |
-| | `mdd-volte` | Uses the calls of the router's modem. The recommended path. | [VoLTE line](docs/VOLTE_LINE.md) |
-| **vowifi** (optional) | `mdd-vowifi` | VoWiFi engine, a backup for VoLTE | [Changes](docs/CHANGES.md) |
-| | `mdd-aka-at` | Connects the engine to the SIM, and stores received SMS | [AT SIM bridge](docs/AT_SIM_BRIDGE.md) |
+Everything is in one file, `mdd-phone`, which has four programs:
+
+| Program | What it does | Guide |
+|---|---|---|
+| `mdd-sip` | SIP extension with G.722, PCMA and PCMU | [SIP extension](docs/SIP_EXTENSION.md) |
+| `mdd-volte` | Uses the calls of the router's modem. The recommended path, only on the NX620v. | [VoLTE line](docs/VOLTE_LINE.md) |
+| `mdd-vowifi` | VoWiFi engine: a backup for VoLTE on the NX620v, and the only path on the GX3000 | [Changes](docs/CHANGES.md) |
+| `mdd-aka-at` | Connects the engine to the SIM, and stores received SMS | [AT SIM bridge](docs/AT_SIM_BRIDGE.md) |
 
 Only one path is registered at a time.
 
-The four programs also exist as a single file, `mdd-phone`. It acts as the program whose name it is called by, as with a symbolic link, or whose name is the first argument: `mdd-phone mdd-sip CONFIG.json`. Each one still runs in its own process.
+`mdd-phone` acts as the program whose name it is called by, as with a symbolic link, or whose name is the first argument: `mdd-phone mdd-sip CONFIG.json`. Each one still runs in its own process.
 
 ## Status
 
@@ -39,7 +41,7 @@ Tested in December 2026 and January 2027 on the NX620v, with Brazilian carriers:
 - **Sending SMS is not proven:** a carrier accepted the messages and then reported them as not delivered.
 - **Longest test:** 70 minutes, over VoWiFi. Several hours have not been tested.
 - **Key renewal requested by the carrier is refused** in VoWiFi. If the carrier then closes the tunnel, the line connects again.
-- **Intelbras GX3000:** VoWiFi only, tested on 724-11 with outgoing calls. Incoming calls are not tested yet.
+- **Intelbras GX3000:** VoWiFi only, tested on 724-11. Calls worked in both directions; the incoming one lasted 17 seconds.
 - **`mdd-volte` works only on the NX620v**, because it uses that router's modem commands and sound device.
 
 ## Routers
@@ -64,7 +66,7 @@ done
 
 `mdd-vowifi` also needs the AMR codecs, as static libraries. [The release workflow](.github/workflows/release.yml) has the complete recipe: it fetches the compiler and the codecs, checks their hashes, runs the tests, builds and packs.
 
-To publish a version, push a tag such as `v0.2.1`. The result is a pre-release with both packages and their checksums, which the panel then needs.
+To publish a version, push a tag such as `v0.2.1`. The result is a release with one file for each router and their checksums, which the panel of the NX620v then needs.
 
 ## Layout
 

@@ -4,7 +4,7 @@
 
 | Router | File | How to install |
 |---|---|---|
-| **TP-Link NX620v** | `nx620v-all-*.tar.gz` | **No panel installs it yet.** The **Phone** tab of [NX620v Suite](https://github.com/londresarthur/nx620v-suite) uses 0.2.2, which stays available, until it supports this package. |
+| **TP-Link NX620v** | `nx620v-all-*.tar.gz` | The **Phone** tab of [NX620v Suite](https://github.com/londresarthur/nx620v-suite) installs it, in a panel version that supports this package. NX620v Suite 2.2.1 and older use 0.2.x, which stays available. |
 | **Intelbras GX3000** with OpenWrt | `gx3000-vowifi-*.apk` | Copy it to the router and run `apk add --allow-untrusted --no-network FILE`. Then open **Services > Telefone SIP**. |
 
 The GX3000 needs the [OpenWrt port](https://github.com/amorim/gx3000-openwrt) 0.4.0. The package does not work on the original Intelbras firmware. To update it, install the new file over the old one. The settings and the received SMS are kept.
@@ -16,7 +16,12 @@ The GX3000 needs the [OpenWrt port](https://github.com/amorim/gx3000-openwrt) 0.
 
 > **GX3000: do not use 0.3.0, 0.3.1 or 0.3.2.** The line stops when a call with the AMR-NB voice codec is answered. Install this version over them.
 
-### New since 0.3.2
+### New since 0.3.3
+
+- **New name:** the repository `nx620v-phone` is now `router-phone`. Old links lead here, and the package names stay the same.
+- **Programs:** no change.
+
+### New in 0.3.3
 
 - **GX3000, answered calls:** the voice codecs had an instruction that the processor of this router does not know, which stopped the engine. They are now built for both routers, and each release runs the audio tests on an emulated Cortex-A53.
 - **NX620v:** the same codecs, built for plain ARMv8.0. No other change.
@@ -39,8 +44,8 @@ The GX3000 needs the [OpenWrt port](https://github.com/amorim/gx3000-openwrt) 0.
 
 ### Tested so far
 
-- **This version has not been run on an NX620v yet.** The results below for that router are from 0.2.2.
-- **Intelbras GX3000:** VoWiFi on 724-11. This version was installed over 0.3.2, the line registered, and the 29 audio tests passed on the router; the previous codecs stopped at the first one. Two incoming calls rang and were answered with 0.3.2, and stopped the engine. An incoming call with this version lasted 17 seconds with the AMR-NB codec, without lost packets, and the line stayed registered. With 0.3.1 the line stayed registered for over 8 hours and an outgoing call worked. The return of the line after a restart was seen with an earlier package.
+- **NX620v, this generation:** 0.3.3 registered on 724-11 over VoLTE and over VoWiFi, and a phone connected to the extension. **No call was seen with it yet:** the results below for that router are from 0.2.2 and older.
+- **Intelbras GX3000:** VoWiFi on 724-11. 0.3.3 was installed over 0.3.2, the line registered, and the 29 audio tests passed on the router; the previous codecs stopped at the first one. Two incoming calls rang and were answered with 0.3.2, and stopped the engine. An incoming call with 0.3.3 lasted 17 seconds with the AMR-NB codec, without lost packets, and the line stayed registered. With 0.3.1 the line stayed registered for over 8 hours and an outgoing call worked. The return of the line after a restart was seen with an earlier package.
 - **NX620v, VoLTE:** calls worked on networks 724-11, 724-77, 724-03 (with G.722 RTP), and 724-10 (5G SA with automatic EPS Fallback to LTE and Fast Return to 5G SA). On network 724-02, an outgoing call worked since 0.2.2; incoming calls were not tested there.
 - **NX620v, VoWiFi:** calls and incoming SMS worked on 724-11. Network 724-77 refused the line.
 - **Not proven:** sending SMS. The carrier accepted the messages and then reported them as not delivered.

@@ -21,7 +21,7 @@ import tarfile
 
 PROGRAM = "mdd-phone"
 CODECS = "AMR codecs: opencore-amr 0.1.6 and vo-amrwbenc 0.1.3, from https://sourceforge.net/projects/opencore-amr/\n"
-REPOSITORY = "https://github.com/diogosilvan/nx620v-phone"
+REPOSITORY = "https://github.com/diogosilvan/router-phone"
 LICENSE = re.compile(r"^(licen[cs]e|copying|notice|patents)([._-].*)?$", re.I)
 
 

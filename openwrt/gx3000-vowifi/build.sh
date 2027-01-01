@@ -16,7 +16,7 @@ chmod 755 $t/etc/init.d/vowifi $t/usr/libexec/vowifi/vowifi-phone; chown -R 0:0 
 chmod 755 "$src"/scripts/*
 SOURCE_DATE_EPOCH=0 "$apk" mkpkg --info name:gx3000-vowifi --info version:$ver --info arch:aarch64_cortex-a53 \
  --info "description:Wi-Fi calling as a SIP extension, with a LuCI page (Intelbras GX3000)" --info "license:AGPL-3.0-only" \
- --info "origin:gx3000-vowifi" --info "url:https://github.com/diogosilvan/nx620v-phone" \
+ --info "origin:gx3000-vowifi" --info "url:https://github.com/diogosilvan/router-phone" \
  --info "depends:curl jsonfilter uqmi luci-base ucode-mod-uci ucode-mod-ubus ucode-mod-fs rpcd-mod-ucode" \
  --script post-install:"$src/scripts/post-install" --script post-upgrade:"$src/scripts/post-install" --script pre-deinstall:"$src/scripts/pre-deinstall" \
  --files $t --output "$out/gx3000-vowifi-$ver.apk"'
