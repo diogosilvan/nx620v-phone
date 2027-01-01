@@ -49,7 +49,8 @@ Tested in December 2026 and January 2027 with Brazilian carriers. On the NX620v:
 | 724-77 | calls worked | refused by the carrier |
 | 724-02 | outgoing call worked since 0.2.2; incoming not tested | server not found in public DNS |
 
-- **On the NX620v, these calls were made with 0.2.2 and older.** The single program of 0.3.x registered on 724-11 over both paths, but no call was seen with it yet.
+- **0.3.4 on the NX620v:** on 724-11, calls worked in both directions over both paths, with audio both ways, for 8 to 20 seconds each. The calls on the other networks were made with 0.2.2 and older.
+- **With VoWiFi, a call started less than about 5 seconds after the previous one may get a busy signal**, because the carrier can be slow to confirm the end of the call.
 - **Sending SMS is not proven:** a carrier accepted the messages and then reported them as not delivered.
 - **Longest test on the NX620v:** 70 minutes, over VoWiFi.
 - **Key renewal requested by the carrier is refused** in VoWiFi. If the carrier then closes the tunnel, the line connects again.
