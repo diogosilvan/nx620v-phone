@@ -120,9 +120,9 @@ The four programs were first developed in [diogosilvan/mdd-sim-gateway](https://
 
 ## Next version: one program
 
-- **`cmd/mdd-phone`:** the four programs in one file, because they share almost all of their code. Their code moved from `cmd/mdd-*` to `internal/program`, without changes; the separate programs are still built.
-- **Packages:** `gx3000-vowifi` now carries `mdd-phone`. The new `nx620v-all` has it too, for a panel that runs `mdd-phone NAME ARGUMENTS`. `nx620v-phone` and `nx620v-vowifi` stay as they were, for the current panels.
-- **Result:** on a GX3000, 6.5 MB installed instead of 13.7 MB. It was updated over 0.3.0 and registered on a carrier (724-11). Calls with this build and the NX620v are not tested yet.
+- **`cmd/mdd-phone`:** the four programs in one file, because they share almost all of their code. Their code moved from `cmd/mdd-*` to `internal/program`, without changes. `cmd/mdd-*` still builds each one alone, but they are no longer released.
+- **Packages:** `gx3000-vowifi` now carries `mdd-phone`. The new `nx620v-all` has it too and replaces `nx620v-phone` and `nx620v-vowifi`. The panel of the NX620v must change to use it, running `mdd-phone NAME ARGUMENTS`; until then it stays on 0.2.2.
+- **Result:** on a GX3000, 6.5 MB installed instead of 13.7 MB. It was updated over 0.3.0 and registered on a carrier (724-11), where an outgoing call worked. Incoming calls and the NX620v are not tested yet.
 
 ## Tests
 
@@ -134,12 +134,8 @@ go test ./cmd/... ./internal/...
 
 Several tests need cgo and the AMR libraries. On Windows, `TestBoltOperationStoreRepairsFileMode` and `TestLoadConfigRequiresStrictJSONAndPrivateFile` also fail in the original project, because they check Unix file permissions.
 
-## Packages for the NX620v
+## Package for the NX620v
 
-`tools/package-nx620v.py` writes three packages with the same version, meant to be released together:
+`tools/package-nx620v.py` writes `nx620v-all`, with `mdd-phone`: the four programs in one file.
 
-- `nx620v-all`: `mdd-phone`, the four programs in one file.
-- `nx620v-phone`: `mdd-sip` and `mdd-volte`, the extension and the line over the modem's VoLTE.
-- `nx620v-vowifi`: `mdd-vowifi` and `mdd-aka-at`, an optional extra for a line over VoWiFi.
-
-Each one carries the licenses of what is linked into its programs and names the commit it was built from.
+It carries the licenses of what is linked into the program and names the commit it was built from.
