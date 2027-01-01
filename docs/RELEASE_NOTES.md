@@ -9,7 +9,7 @@ Programs for the TP-Link NX620v (ARM64 Linux). They are downloaded and checked b
 
 ### New in 0.2.2
 
-- **VoLTE on more networks:** before registering, `mdd-volte` corrects the modem's IMS settings that block VoLTE (contributed by [@londresarthur](https://github.com/londresarthur)). These settings stay saved in the modem. When one changes, the router loses its internet for some seconds.
+- **VoLTE on more networks:** before registering, `mdd-volte` corrects the modem's IMS settings that block VoLTE (contributed by [Arthur Londero](https://github.com/londresarthur/nx620v-suite)). These settings stay saved in the modem. When one changes, the router loses its internet for some seconds.
 - **Fewer interruptions:** a carrier that never accepts the line no longer makes the radio restart on every attempt.
 - **International calls:** new option, off by default. Numbers must be dialed with `+`. Simulated only, and it needs a panel that offers it.
 
