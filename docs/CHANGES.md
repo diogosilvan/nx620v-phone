@@ -131,6 +131,7 @@ The four programs were first developed in [diogosilvan/mdd-sim-gateway](https://
 ## 0.3.3: answered calls no longer stop the engine on the GX3000
 
 - **AMR codecs for ARMv8.0:** they were built for the Cortex-A55 of the NX620v. One instruction of ARMv8.2 in the AMR-NB decoder (`fneg v3.8h`) stopped the engine with SIGILL on the Cortex-A53 of the GX3000. Two answered incoming calls showed it. Every GX3000 package from 0.2.2 to 0.3.2 used those codecs.
+- **Result:** an incoming call on a GX3000 (724-11) lasted 17 seconds with AMR-NB, without lost packets.
 - **Test:** the release now runs the audio tests on an emulated Cortex-A53, and does not reuse the cache of Go, which does not notice new codecs.
 
 ## Tests

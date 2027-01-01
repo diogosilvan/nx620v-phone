@@ -40,7 +40,7 @@ The GX3000 needs the [OpenWrt port](https://github.com/amorim/gx3000-openwrt) 0.
 ### Tested so far
 
 - **This version has not been run on an NX620v yet.** The results below for that router are from 0.2.2.
-- **Intelbras GX3000:** VoWiFi on 724-11. This version was installed over 0.3.2, the line registered, and the 29 audio tests passed on the router; the previous codecs stopped at the first one. Two incoming calls rang and were answered with 0.3.2, and stopped the engine. An incoming call with this version was reported to work, but was not confirmed in the router's log. With 0.3.1 the line stayed registered for over 8 hours and an outgoing call worked. The return of the line after a restart was seen with an earlier package.
+- **Intelbras GX3000:** VoWiFi on 724-11. This version was installed over 0.3.2, the line registered, and the 29 audio tests passed on the router; the previous codecs stopped at the first one. Two incoming calls rang and were answered with 0.3.2, and stopped the engine. An incoming call with this version lasted 17 seconds with the AMR-NB codec, without lost packets, and the line stayed registered. With 0.3.1 the line stayed registered for over 8 hours and an outgoing call worked. The return of the line after a restart was seen with an earlier package.
 - **NX620v, VoLTE:** calls worked on networks 724-11, 724-77, 724-03 (with G.722 RTP), and 724-10 (5G SA with automatic EPS Fallback to LTE and Fast Return to 5G SA). On network 724-02, an outgoing call worked since 0.2.2; incoming calls were not tested there.
 - **NX620v, VoWiFi:** calls and incoming SMS worked on 724-11. Network 724-77 refused the line.
 - **Not proven:** sending SMS. The carrier accepted the messages and then reported them as not delivered.
