@@ -17,7 +17,7 @@ sound card layout and audio service. It must run as root on the router.
 | Registering for VoLTE | works on networks 724-11, 724-10 (including 5G SA), 724-03 and 724-02 |
 | Audio in both directions at 16 kHz | works |
 | Caller's number | reported by the modem |
-| `mdd-volte` with `mdd-sip` and a SIP phone | outgoing and incoming calls worked in PCMU on 724-11; outgoing call worked with G.722 RTP on 724-03 |
+| `mdd-volte` with `mdd-sip` and a SIP phone | outgoing and incoming calls worked in PCMU on 724-11; outgoing call worked with G.722 RTP on 724-03 and in PCMA on 724-02 |
 | 5G SA operation | IMS registers over 5G SA; on cells without pure VoNR, the network performs EPS Fallback to LTE for the call and Fast Return back to 5G SA on hangup |
 | Time to register | about 2 to 5 seconds (about 4 to 12 seconds on the first start when IMS NVRAM settings are updated) |
 | Cost on the router | about 1.5% of one core and 16 MB of memory for `mdd-volte`, without a call |

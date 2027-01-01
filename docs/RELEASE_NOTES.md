@@ -15,7 +15,7 @@ Programs for the TP-Link NX620v (ARM64 Linux). They are downloaded and checked b
 
 ### Tested so far
 
-- **VoLTE:** calls worked on networks 724-11, 724-77, 724-03 (with G.722 RTP), and 724-10 (5G SA with automatic EPS Fallback to LTE and Fast Return to 5G SA). Network 724-02 registers since 0.2.2; calls there are not confirmed yet.
+- **VoLTE:** calls worked on networks 724-11, 724-77, 724-03 (with G.722 RTP), and 724-10 (5G SA with automatic EPS Fallback to LTE and Fast Return to 5G SA). On network 724-02, an outgoing call worked since 0.2.2; incoming calls were not tested there.
 - **VoWiFi:** calls and incoming SMS worked on 724-11. Network 724-77 refused the line.
 - **Not proven:** sending SMS. The carrier accepted the messages and then reported them as not delivered.
 

@@ -108,7 +108,7 @@ The four programs were first developed in [diogosilvan/mdd-sim-gateway](https://
 ## 0.2.2
 
 - **`cmd/mdd-sip`:** new option `international`, off by default, to call numbers of other countries dialed with `+`. Simulated only.
-- **`cmd/mdd-volte`:** a carrier that never accepts the line no longer makes the modem restart its radio and write its settings on every attempt. The IPsec fallback runs once per SIM, and its previous value is put back if it does not help. The fallback was only simulated. With these settings, 724-02 registered in about 7 seconds on a router where it had not registered in 45.
+- **`cmd/mdd-volte`:** a carrier that never accepts the line no longer makes the modem restart its radio and write its settings on every attempt. The IPsec fallback runs once per SIM, and its previous value is put back if it does not help. The fallback was only simulated. With these settings, 724-02 registered in about 7 seconds on a router where it had not registered in 45, and an outgoing call had audio in both directions.
 
 ## Tests
 
