@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/netip"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -38,6 +39,24 @@ type config struct {
 	MaxCall  int    `json:"max_call_minutes,omitempty"`
 
 	International bool `json:"international,omitempty"` // accept numbers of other countries, dialed with +
+
+	// Customer service numbers of carriers (103xx, 105xx and 106xx) that may be dialed, and the domain
+	// that tells the carrier where such a short number is valid, e.g. ims.mnc011.mcc724.3gppnetwork.org.
+	ServiceNumbers []string `json:"service_numbers,omitempty"`
+	ServiceContext string   `json:"service_context,omitempty"`
+}
+
+var (
+	serviceNumber  = regexp.MustCompile(`^10[356]\d{2}$`)
+	serviceContext = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]{0,120}[a-z0-9])?$`)
+)
+
+// callee turns what was dialed into what the engine calls.
+func (c *config) callee(raw string) (string, error) {
+	if serviceNumber.MatchString(raw) && slices.Contains(c.ServiceNumbers, raw) {
+		return "tel:" + raw + ";phone-context=" + c.ServiceContext, nil
+	}
+	return dialed(raw, c.AreaCode, c.International)
 }
 
 func (c *config) validate() error {
@@ -51,6 +70,10 @@ func (c *config) validate() error {
 		return errors.New("password needs 12 characters or more")
 	case c.AreaCode != "" && !regexp.MustCompile(`^[1-9][1-9]$`).MatchString(c.AreaCode):
 		return errors.New("invalid area_code")
+	case len(c.ServiceNumbers) > 0 && !serviceContext.MatchString(c.ServiceContext):
+		return errors.New("service_numbers needs service_context")
+	case slices.ContainsFunc(c.ServiceNumbers, func(n string) bool { return !serviceNumber.MatchString(n) }):
+		return errors.New("service_numbers accepts only 103xx, 105xx and 106xx")
 	case c.MaxCall < 0 || c.MaxCall > 600:
 		return errors.New("max_call_minutes: 0 to 600")
 	}
@@ -449,7 +472,7 @@ func (s *server) invite(req *sip.Request, tx *sip.ServerTx, from netip.Addr) {
 	if !s.authorized(req, tx, from) {
 		return
 	}
-	number, err := dialed(req.Recipient.User, s.cfg.AreaCode, s.cfg.International)
+	number, err := s.cfg.callee(req.Recipient.User)
 	if err != nil {
 		log.Print("call refused: number not allowed")
 		reply(tx, req, 403, "Number Not Allowed", "", nil)
@@ -500,7 +523,7 @@ func (s *server) invite(req *sip.Request, tx *sip.ServerTx, from netip.Addr) {
 	done()
 	if err != nil {
 		text := strings.ToLower(cause(err))
-		log.Printf("outgoing call: not completed (%s)", code(err))
+		log.Printf("outgoing call: not completed (%s): %.100s", code(err), digits.ReplaceAllString(cause(err), "#"))
 		switch {
 		case errors.Is(err, context.DeadlineExceeded):
 			refuse(480, "Temporarily Unavailable")
@@ -663,6 +686,9 @@ func cause(err error) string {
 	}
 	return err.Error()
 }
+
+// digits finds anything long enough to be a phone number. A SIP status has three digits.
+var digits = regexp.MustCompile(`\d{4,}`)
 
 // code keeps phone numbers out of the log.
 func code(err error) string {

@@ -37,7 +37,17 @@ Tested in December 2026 and January 2027 on the NX620v, with Brazilian carriers:
 - **Sending SMS is not proven:** a carrier accepted the messages and then reported them as not delivered.
 - **Longest test:** 70 minutes, over VoWiFi. Several hours have not been tested.
 - **Key renewal requested by the carrier is refused** in VoWiFi. If the carrier then closes the tunnel, the line connects again.
+- **Intelbras GX3000:** VoWiFi only, tested on 724-11 with outgoing calls. Incoming calls are not tested yet.
 - **`mdd-volte` works only on the NX620v**, because it uses that router's modem commands and sound device.
+
+## Routers
+
+The same programs run on both. `mdd-aka-at` recognizes the router and chooses how to reach the SIM.
+
+| Router | VoLTE | VoWiFi | Installation |
+|---|---|---|---|
+| TP-Link NX620v | yes | yes | the panel of NX620v Suite |
+| Intelbras GX3000 with OpenWrt | no: the voice never reaches the processor | yes | [OpenWrt package](openwrt/gx3000-vowifi) with its own page |
 
 ## Build
 
@@ -64,6 +74,7 @@ The folders and module names are the same as in [mdd-sim-gateway](https://github
 | `providers/vowifi-go/upstream/vowifi-go` | modified copy of [vowifi-go](https://github.com/boa-z/vowifi-go) |
 | `go-runtime` | shared packages: local API, media and state |
 | `tools` | codec build and packaging |
+| `openwrt` | package and page for the Intelbras GX3000 |
 
 The complete gateway, with its server, web interface and agents, is not here.
 

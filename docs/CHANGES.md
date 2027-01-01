@@ -110,6 +110,14 @@ The four programs were first developed in [diogosilvan/mdd-sim-gateway](https://
 - **`cmd/mdd-sip`:** new option `international`, off by default, to call numbers of other countries dialed with `+`. Simulated only.
 - **`cmd/mdd-volte`:** a carrier that never accepts the line no longer makes the modem restart its radio and write its settings on every attempt. The IPsec fallback runs once per SIM, and its previous value is put back if it does not help. The fallback was only simulated. With these settings, 724-02 registered in about 7 seconds on a router where it had not registered in 45, and an outgoing call had audio in both directions.
 
+## Next version: two routers
+
+- **`cmd/mdd-aka-at`:** `-at auto`, now the default, recognizes the Intelbras GX3000 by its device tree and reaches its SIM over QMI. Everything else, including an explicit `-at`, works as before. The log line `ready` names the router.
+- **`cmd/mdd-sip`:** new options `service_numbers` and `service_context`, for the customer service of carriers. A refused call now logs the reason, with long numbers masked.
+- **Release workflow:** `mdd-vowifi` is built for ARMv8.0 instead of 8.2. The processor of the GX3000 (Cortex-A53) stopped with "illegal instruction" before.
+- **`openwrt/gx3000-vowifi`:** service, LuCI page and package for the GX3000.
+- **Result:** registration and outgoing calls seen on a carrier (724-11) with a shell version of the same QMI requests. Not yet run on an NX620v.
+
 ## Tests
 
 ```sh

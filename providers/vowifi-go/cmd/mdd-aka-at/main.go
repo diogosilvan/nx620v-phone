@@ -25,7 +25,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"os/signal"
 	"regexp"
 	"runtime"
@@ -49,17 +48,7 @@ type atFunc func(ctx context.Context, cmd string) (string, error)
 // atCommand runs the vendor's AT program without a shell: nothing in a request becomes a system command.
 func atCommand(argv []string) atFunc {
 	return func(ctx context.Context, cmd string) (string, error) {
-		c := exec.CommandContext(ctx, argv[0], append(argv[1:len(argv):len(argv)], cmd)...)
-		c.WaitDelay = time.Second
-		out, err := c.Output()
-		if ctx.Err() != nil {
-			return "", errors.New("modem timeout")
-		}
-		var ee *exec.ExitError
-		if err != nil && !errors.As(err, &ee) {
-			return "", errors.New("cannot run the AT program")
-		}
-		return string(out), nil
+		return output(ctx, append(argv[:len(argv):len(argv)], cmd)...)
 	}
 }
 
@@ -314,12 +303,12 @@ func load(path string) (s settings, addr string, err error) {
 
 func run() error {
 	path := flag.String("config", "", "configuration file of the provider (0600)")
-	modem := flag.String("at", "/usr/sbin/mobile_cli send_at_cmd", "program and arguments that send the AT command given as last argument")
+	modem := flag.String("at", "auto", "program and arguments that send the AT command given as last argument, or auto to recognize the router")
 	sms := flag.String("sms", "", "file that stores received SMS")
 	flag.Parse()
-	argv := strings.Fields(*modem)
-	if len(argv) == 0 {
-		return errors.New("-at must name a program")
+	at, device, err := chooseAT(*modem, compatible())
+	if err != nil {
+		return err
 	}
 	s, addr, err := load(*path)
 	if err != nil {
@@ -332,7 +321,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	b := &bridge{at: atCommand(argv), token: s.Agent.Token, card: s.Agent.Card, session: "at-" + rand.Text(), now: time.Now}
+	b := &bridge{at: at, token: s.Agent.Token, card: s.Agent.Card, session: "at-" + rand.Text(), now: time.Now}
 	mux := http.NewServeMux()
 	mux.Handle("/", b)
 	if *sms != "" {
@@ -349,7 +338,7 @@ func run() error {
 	defer stop()
 	done := make(chan error, 1)
 	go func() { done <- srv.Serve(l) }()
-	log.Print("ready at ", l.Addr())
+	log.Printf("ready at %s (%s)", l.Addr(), device)
 	select {
 	case err := <-done:
 		return err

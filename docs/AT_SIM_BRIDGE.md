@@ -6,8 +6,10 @@ It opens a separate channel on the SIM (`AT+CCHO`), sends one authentication (`A
 
 ## Requirements
 
-- A program on the device that sends one AT command, given as its last argument, and prints the answer.
-- A modem that supports `AT+CRSM`, `AT+CCHO`, `AT+CGLA` and `AT+CCHC`.
+- One of these, recognized automatically:
+  - **TP-Link NX620v:** `/usr/sbin/mobile_cli`.
+  - **Intelbras GX3000 with OpenWrt:** `uqmi` and the `at-daemon` service. Its modem refuses the three channel commands below, so they are sent as QMI requests.
+- On any other device, a program that sends one AT command, given as its last argument, and prints the answer. The modem must support `AT+CRSM`, `AT+CCHO`, `AT+CGLA` and `AT+CCHC`.
 - A line whose USIM application can authenticate for VoWiFi. ISIM is not supported.
 
 ## Configuration
@@ -53,7 +55,7 @@ mdd-vowifi -config /data/vowifi/config.json
 | Option | Meaning |
 |---|---|
 | `-config` | the provider's configuration file |
-| `-at` | the AT program and its fixed arguments; default `/usr/sbin/mobile_cli send_at_cmd` (TP-Link NX620v) |
+| `-at` | `auto` (default) recognizes the router; otherwise, the AT program and its fixed arguments |
 | `-sms` | file for received SMS; requires the `core` section, and the `core` section requires it |
 
 The provider starts idle. The line registers only when a client asks for it, for example `mdd-sip` with `"register": true`.

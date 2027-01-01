@@ -1,0 +1,6 @@
+#!/bin/sh
+# Returns the calls to the modem before the programs go away.
+/etc/init.d/vowifi stop
+/etc/init.d/vowifi disable
+i=0; while [ -e /var/run/vowifi/modem-voice-off ] && [ $i -lt 45 ]; do sleep 1; i=$((i+1)); done
+exit 0

@@ -28,6 +28,8 @@
 | `register` | start the line at the carrier and try to keep it registered |
 | `max_call_minutes` | longest call; 0 or missing means 120, the maximum is 600 |
 | `international` | accept numbers of other countries, dialed with `+`; off by default. Since 0.2.2: older versions refuse a file with this field |
+| `service_numbers` | optional list of carrier service numbers that may be dialed: five digits starting with 103, 105 or 106. Older versions refuse a file with this field |
+| `service_context` | required with `service_numbers`: the domain where they are valid, e.g. `ims.mnc011.mcc724.3gppnetwork.org`. VoWiFi only |
 
 Keep the file private, with mode `0600`. Then run:
 

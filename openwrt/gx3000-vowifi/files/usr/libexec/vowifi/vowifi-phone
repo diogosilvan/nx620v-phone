@@ -1,0 +1,50 @@
+#!/bin/sh
+# Runs one part of the line: bridge (SIM), engine (Wi-Fi calling) or sip (extension).
+# restore gives the calls back to the modem, and so to the RJ-11 port.
+umask 077
+R=/var/run/vowifi
+LIB=/usr/libexec/vowifi
+mkdir -p $R /etc/vowifi; chmod 700 $R /etc/vowifi
+at() { ubus call at-daemon sendat "{\"at_port\":\"/dev/wwan0at0\",\"at_cmd\":\"$1\",\"timeout\":5}" 2>/dev/null; }
+
+case "$1" in
+bridge)
+	rm -f $R/ready
+	n=0
+	until ucode $LIB/prepare.uc; do # the modem takes a while after boot
+		n=$((n+1)); [ $((n % 6)) = 1 ] && echo "waiting for the modem and the SIM"
+		sleep 10
+	done
+	# The carrier splits the calls when modem and Wi-Fi calling are registered together.
+	touch $R/modem-voice-off
+	[ -x /etc/init.d/gx3000-voiced ] && /etc/init.d/gx3000-voiced stop
+	at 'AT+CAVIMS=0' >/dev/null
+	touch $R/ready
+	exec /usr/bin/mdd-aka-at -config $R/config.json -sms /etc/vowifi/sms.jsonl ;;
+engine)
+	until [ -e $R/ready ]; do sleep 1; done
+	sleep 2
+	exec /usr/bin/mdd-vowifi -config $R/config.json ;;
+sip)
+	until [ -e $R/ready ]; do sleep 1; done
+	# Failed registrations make the extension wait up to 30 minutes: start only with internet.
+	n=0
+	until nslookup "$(cat $R/epdg)" >/dev/null 2>&1; do
+		n=$((n+1)); [ $((n % 12)) = 1 ] && echo "waiting for the internet"
+		sleep 5
+	done
+	sleep 2
+	exec /usr/bin/mdd-sip $R/sip.json ;;
+restore)
+	[ -e $R/modem-voice-off ] || exit 0
+	i=0
+	while pidof mdd-vowifi >/dev/null && [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done
+	# Started again meanwhile: the line is not ours to give back.
+	pidof mdd-aka-at >/dev/null && exit 0
+	[ "$2" = force ] || [ "$(uci -q get vowifi.main.enabled)" != 1 ] || exit 0
+	at 'AT+CAVIMS=1' >/dev/null
+	[ -x /etc/init.d/gx3000-voiced ] && /etc/init.d/gx3000-voiced start
+	rm -f $R/modem-voice-off $R/ready
+	logger -t vowifi-phone "calls are back on the modem" ;;
+*) exit 2 ;;
+esac

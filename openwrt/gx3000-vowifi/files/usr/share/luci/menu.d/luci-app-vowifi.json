@@ -1,0 +1,8 @@
+{
+	"admin/services/vowifi": {
+		"title": "Telefone SIP",
+		"order": 20,
+		"action": { "type": "view", "path": "vowifi/main" },
+		"depends": { "acl": [ "luci-app-vowifi" ] }
+	}
+}
