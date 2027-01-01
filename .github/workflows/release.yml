@@ -1,4 +1,5 @@
-# Builds the two packages from source and publishes them as a pre-release.
+# Builds the packages for both routers from source. A tag publishes them as a pre-release; on a work
+# branch they are only kept as an artifact of the run, for testing.
 # To release: push a tag such as v0.2.1. The panel needs the checksums of the published files.
 name: Release
 
@@ -6,9 +7,17 @@ on:
   push:
     tags:
       - 'v*'
+    branches-ignore:
+      - main
+    paths:
+      - '.github/workflows/release.yml'
+      - 'go-runtime/**'
+      - 'openwrt/**'
+      - 'providers/**'
+      - 'tools/**'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   packages:
@@ -17,6 +26,7 @@ jobs:
     env:
       GOFLAGS: -mod=readonly
       WORK: ${{ github.workspace }}/../nx620v
+      VERSION: ${{ github.ref_type == 'tag' && github.ref_name || format('v0.0.{0}', github.run_number) }}
     steps:
       - uses: actions/checkout@v4
 
@@ -65,14 +75,54 @@ jobs:
         run: |
           set -euo pipefail
           export GOMODCACHE="$(go env GOMODCACHE)" GOROOT="$(go env GOROOT)"
-          python3 tools/package-nx620v.py "${GITHUB_REF_NAME#v}" "$WORK/bin" "$WORK/src" go "$WORK/out"
-          cd "$WORK/out" && sha256sum *.tar.gz | tee SHA256SUMS.txt
-          echo "::notice::$(tr '\n' ' ' < SHA256SUMS.txt)"
+          python3 tools/package-nx620v.py "${VERSION#v}" "$WORK/bin" "$WORK/src" go "$WORK/out"
 
+      - name: Build apk-tools, the packager of OpenWrt
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq meson ninja-build pkg-config fakeroot binutils-aarch64-linux-gnu libssl-dev zlib1g-dev libzstd-dev
+          git init -q "$WORK/apk-tools" && cd "$WORK/apk-tools"
+          # The commit used by the OpenWrt build of the GX3000.
+          git fetch -q --depth 1 https://gitlab.alpinelinux.org/alpine/apk-tools.git ad83904cb7ce27acf3e132846026e6d148f32727
+          git checkout -q FETCH_HEAD
+          meson setup build -Ddefault_library=static -Ddocs=disabled -Dhelp=disabled -Dlua=disabled -Dpython=disabled -Dtests=disabled
+          ninja -C build src/apk
+
+      - name: Pack for the GX3000
+        run: |
+          set -euo pipefail
+          for p in phone vowifi; do
+            mkdir -p "$WORK/licenses/$p"
+            tar xzf "$WORK/out/nx620v-$p-${VERSION#v}-arm64.tar.gz" -C "$WORK/licenses/$p" --wildcards '*.txt'
+          done
+          openwrt/gx3000-vowifi/build.sh "${VERSION#v}" "$WORK/bin" "$WORK/apk-tools/build/src/apk" "$WORK/out" "$WORK/licenses"
+          cd "$WORK/out" && sha256sum *.tar.gz *.apk | tee SHA256SUMS.txt
+          echo "::notice::$(tr '\n' ' ' < SHA256SUMS.txt)"
+          mkdir "$GITHUB_WORKSPACE/out" && cp * "$GITHUB_WORKSPACE/out"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: out
+          if-no-files-found: error
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: packages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: out
       - name: Publish the pre-release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease \
             --title "NX620v phone packages ${GITHUB_REF_NAME#v}" \
-            --notes-file docs/RELEASE_NOTES.md "$WORK"/out/*
+            --notes-file docs/RELEASE_NOTES.md out/*
