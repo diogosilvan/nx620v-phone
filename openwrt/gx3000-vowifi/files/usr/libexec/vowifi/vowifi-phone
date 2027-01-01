@@ -9,12 +9,20 @@ at() { ubus call at-daemon sendat "{\"at_port\":\"/dev/wwan0at0\",\"at_cmd\":\"$
 
 case "$1" in
 bridge)
-	rm -f $R/ready
-	n=0
-	until ucode $LIB/prepare.uc; do # the modem takes a while after boot
-		n=$((n+1)); [ $((n % 6)) = 1 ] && echo "waiting for the modem and the SIM"
-		sleep 10
+	rm -f $R/ready $R/waiting
+	n=0 last=
+	while :; do # the modem takes a while after boot
+		why=$(ucode $LIB/prepare.uc 2>&1); code=$?
+		[ $code = 0 ] && break
+		n=$((n+1)); [ "$why" = "$last" ] || echo "waiting: $why"
+		last=$why
+		case $code in
+			3) echo no_card ;; 4) echo pin ;; 5) echo modem ;; *) echo other ;;
+		esac > $R/waiting
+		# Ten seconds in the first minute, then up to two minutes, to leave the modem alone.
+		if [ $n -le 6 ]; then sleep 10; elif [ $n -le 10 ]; then sleep 30; else sleep 120; fi
 	done
+	rm -f $R/waiting
 	# The carrier splits the calls when modem and Wi-Fi calling are registered together.
 	touch $R/modem-voice-off
 	[ -x /etc/init.d/gx3000-voiced ] && /etc/init.d/gx3000-voiced stop

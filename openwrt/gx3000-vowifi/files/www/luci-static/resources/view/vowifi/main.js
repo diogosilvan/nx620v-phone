@@ -18,6 +18,12 @@ function when(text) {
 	return isNaN(d) ? '-' : d.toLocaleString('pt-BR');
 }
 
+const waiting = {
+	no_card: 'O modem não encontrou um cartão no SIM em uso. Confira o chip e se o modem está no SIM 1. Depois, clique em Reiniciar a linha.',
+	pin: 'O chip está pedindo o PIN. Desative o PIN do chip para usar o telefone SIP.',
+	modem: 'O modem não está respondendo. Se continuar assim por alguns minutos, reinicie o roteador.'
+};
+
 /* One sentence for the whole line, and the color that goes with it. */
 function summary(s) {
 	const p = s.programs || {}, l = s.line;
@@ -25,6 +31,8 @@ function summary(s) {
 		return [ 'notice', 'Desligado. As ligações estão com o modem e a porta RJ-11.' ];
 	if (!p.bridge && !p.engine && !p.sip)
 		return [ 'danger', 'Ligado na configuração, mas os programas não estão rodando. Veja o registro.' ];
+	if (!l && waiting[s.waiting])
+		return [ 'danger', waiting[s.waiting] ];
 	if (!l)
 		return [ 'warning', 'Iniciando: esperando o modem, o chip ou a internet.' ];
 	if (l.registered && l.voice.ok && !p.sip)

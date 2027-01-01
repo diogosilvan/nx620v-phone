@@ -1,14 +1,15 @@
 // Writes the configuration of the three programs from UCI, the modem and the SIM.
-// Exits 1 while something is missing. Never prints identifiers.
+// Exits 1 while something is missing, 3 without a SIM card, 4 when it wants its PIN and 5 when the
+// modem does not answer. Never prints identifiers.
 'use strict';
 import { readfile, writefile, popen } from 'fs';
 import { cursor } from 'uci';
 const R = getenv('VOWIFI_RUN') || '/var/run/vowifi';
 const ubus = require('ubus').connect();
 
-function fail(why) { warn(why + '\n'); exit(1); }
+function fail(why, code) { warn(why + '\n'); exit(code || 1); }
 function at(cmd) {
-	let r = ubus.call('at-daemon', 'sendat', { at_port: '/dev/wwan0at0', at_cmd: cmd, timeout: 5 });
+	let r = ubus.call(getenv('VOWIFI_AT') || 'at-daemon', 'sendat', { at_port: '/dev/wwan0at0', at_cmd: cmd, timeout: 5 });
 	return r?.response || '';
 }
 function first(text, re) { let m = match(text, re); return m ? m[1] : null; }
@@ -25,6 +26,14 @@ function secret(name) { // kept while the router is on, so that one program can 
 let c = cursor().get_all('vowifi', 'main') || fail('no configuration');
 let ip = ubus.call('network.interface.lan', 'status')?.['ipv4-address']?.[0]?.address;
 if (!ip) fail('the LAN has no address yet');
+// One light question first. Asking an empty slot for the data of the card, again and again, comes
+// before a modem that stops answering (seen on SIM 2 of the GX3000).
+let pin = at('AT+CPIN?');
+if (!match(pin, /READY/)) {
+	if (match(pin, /SIM P[IU][NK]/)) fail('the SIM wants its PIN', 4);
+	if (match(pin, /ERROR/)) fail('there is no SIM card in the slot that the modem uses', 3);
+	fail('the modem does not answer', 5);
+}
 let imei = match(at("AT+CGSN"), /[0-9]{15}/)?.[0];
 let imsi = match(at('AT+CIMI'), /[0-9]{15}/)?.[0];
 let raw = first(at('AT+CRSM=176,12258,0,0,10'), /\+CRSM: *144, *0, *"([0-9A-Fa-f]{20})"/);
