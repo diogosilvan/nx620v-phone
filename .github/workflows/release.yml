@@ -57,7 +57,7 @@ jobs:
           done
           ZIG=$(echo "$WORK"/zig/lib/python3*/site-packages/ziglang/zig)
           python3 ../../tools/build-amr-codecs.py "$ZIG" "$WORK/src" "$WORK/codecs"
-          export CGO_ENABLED=1 GOARM64=v8.2 CGO_CFLAGS=-O2 PKG_CONFIG_LIBDIR="$WORK/codecs/lib/pkgconfig"
+          export CGO_ENABLED=1 GOARM64=v8.0 CGO_CFLAGS=-O2 PKG_CONFIG_LIBDIR="$WORK/codecs/lib/pkgconfig"
           export CC="$ZIG cc -target aarch64-linux-musl" CXX="$ZIG c++ -target aarch64-linux-musl"
           go build -trimpath -buildvcs=false -ldflags='-s -w -linkmode external -extldflags "-static"' -o "$WORK/bin/mdd-vowifi" ./cmd/mdd-vowifi
 

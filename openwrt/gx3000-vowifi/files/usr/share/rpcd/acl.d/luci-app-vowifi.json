@@ -1,0 +1,7 @@
+{
+	"luci-app-vowifi": {
+		"description": "Telefone SIP por VoWiFi",
+		"read": { "ubus": { "vowifi": [ "status", "sms", "log" ] }, "uci": [ "vowifi" ] },
+		"write": { "ubus": { "vowifi": [ "restart" ] }, "uci": [ "vowifi" ] }
+	}
+}
