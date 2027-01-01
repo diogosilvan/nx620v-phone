@@ -36,6 +36,8 @@ type config struct {
 	AreaCode string `json:"area_code,omitempty"` // completes numbers dialed without one
 	Register bool   `json:"register,omitempty"`  // start the line and keep it registered
 	MaxCall  int    `json:"max_call_minutes,omitempty"`
+
+	International bool `json:"international,omitempty"` // accept numbers of other countries, dialed with +
 }
 
 func (c *config) validate() error {
@@ -64,10 +66,17 @@ func local(ip netip.Addr) bool {
 	return ip.Is4() && (ip.IsPrivate() || ip.IsLoopback())
 }
 
-var allowed = regexp.MustCompile(`^\+55[1-9][1-9](9\d{8}|[2-5]\d{7})$`)
+var (
+	allowed = regexp.MustCompile(`^\+55[1-9][1-9](9\d{8}|[2-5]\d{7})$`)
+	foreign = regexp.MustCompile(`^\+[1-9]\d{7,14}$`)
+	// Not ordinary lines of a country: satellite phones, global networks, shared cost, premium and toll-free
+	// numbers, and the +1 area code of premium calls. Most of them are expensive and common in fraud.
+	special = regexp.MustCompile(`^\+(55|87|88[1238]|80[08]|979|1900)`)
+)
 
-// dialed accepts ordinary Brazilian numbers only: no emergency, toll-free, premium or international calls.
-func dialed(raw, areaCode string) (string, error) {
+// dialed accepts ordinary Brazilian numbers: no emergency, toll-free or premium calls. With international,
+// it also accepts numbers of other countries, but only when written with + so that a typo never becomes one.
+func dialed(raw, areaCode string, international bool) (string, error) {
 	n := strings.NewReplacer(" ", "", "-", "", "(", "", ")", "", ".", "").Replace(raw)
 	if !strings.HasPrefix(n, "+") {
 		n, trunk := strings.CutPrefix(n, "0")
@@ -83,6 +92,9 @@ func dialed(raw, areaCode string) (string, error) {
 		}
 	} else {
 		raw = n
+		if international && foreign.MatchString(raw) && !special.MatchString(raw) {
+			return raw, nil
+		}
 	}
 	if !allowed.MatchString(raw) {
 		return "", errors.New("number refused")
@@ -437,7 +449,7 @@ func (s *server) invite(req *sip.Request, tx *sip.ServerTx, from netip.Addr) {
 	if !s.authorized(req, tx, from) {
 		return
 	}
-	number, err := dialed(req.Recipient.User, s.cfg.AreaCode)
+	number, err := dialed(req.Recipient.User, s.cfg.AreaCode, s.cfg.International)
 	if err != nil {
 		log.Print("call refused: number not allowed")
 		reply(tx, req, 403, "Number Not Allowed", "", nil)

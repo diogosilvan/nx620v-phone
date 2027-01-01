@@ -27,6 +27,7 @@
 | `area_code` | optional; completes numbers dialed without an area code |
 | `register` | start the line at the carrier and try to keep it registered |
 | `max_call_minutes` | longest call; 0 or missing means 120, the maximum is 600 |
+| `international` | accept numbers of other countries, dialed with `+`; off by default. Since 0.2.2: older versions refuse a file with this field |
 
 Keep the file private, with mode `0600`. Then run:
 
@@ -57,7 +58,7 @@ An Asterisk server should be able to register as a client with the same account.
 
 ## Limits
 
-- **Brazilian numbers only.** The dialing rules accept ordinary Brazilian landline and mobile numbers. Emergency, toll-free, premium and international numbers are refused. For another country, change `allowed` and `dialed` in `cmd/mdd-sip/server.go`.
+- **Brazilian dialing rules.** Ordinary Brazilian landline and mobile numbers are accepted. Emergency, toll-free and premium numbers are refused. With `international` on, numbers of other countries are accepted too, but only when dialed with `+`; satellite, global, shared-cost and toll-free networks and `+1 900` stay refused. Premium numbers *inside* other countries are not recognized. This option was only simulated. To use another country's local format, change `allowed` and `dialed` in `cmd/mdd-sip/server.go`.
 - No SIP over TCP or TLS, no encrypted audio (SRTP), no video and no SMS over SIP.
 - If the tunnel closes, the call in progress is lost. With `register` on, `mdd-sip` restarts the line when it is idle, at most once a minute after a successful start. This is simulated only; see the known problems in the [README](../README.md).
 

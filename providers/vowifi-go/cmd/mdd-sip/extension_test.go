@@ -233,9 +233,13 @@ func (p *phone) tone(hz float64) float64 {
 	return sum / float64(max(n, 1))
 }
 
-func startRamal(t *testing.T, engine, token string) string {
+func startRamal(t *testing.T, engine, token string, options ...func(*config)) string {
 	ctx, cancel := context.WithCancel(context.Background())
-	s, err := newServer(ctx, config{Listen: "127.0.0.1:0", User: "home", Password: secret, Engine: engine, Token: token, Register: true, AreaCode: "11"})
+	cfg := config{Listen: "127.0.0.1:0", User: "home", Password: secret, Engine: engine, Token: token, Register: true, AreaCode: "11"}
+	for _, o := range options {
+		o(&cfg)
+	}
+	s, err := newServer(ctx, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -492,12 +496,55 @@ func TestDialed(t *testing.T) {
 		"190": "", "192": "", "911": "", "0900123456": "", "08001234567": "", "03001234567": "", "0987654321": "", "033334444": "",
 		"+14155550100": "", "0014155550100": "", "": "", "0": "", "sip:x": "", "*100#": "", "909021987654321": "",
 	} {
-		if got, _ := dialed(in, "11"); got != want {
+		if got, _ := dialed(in, "11", false); got != want {
 			t.Errorf("%q became %q, want %q", in, got, want)
 		}
 	}
-	if got, _ := dialed("987654321", ""); got != "" {
+	if got, _ := dialed("987654321", "", false); got != "" {
 		t.Errorf("without an area code it became %q", got)
+	}
+}
+
+func TestDialedInternational(t *testing.T) {
+	for in, want := range map[string]string{
+		"+14155550100": "+14155550100", "+1 (415) 555-0100": "+14155550100", "+351912345678": "+351912345678", "+442079460000": "+442079460000",
+		// Brazilian numbers keep their own rules.
+		"987654321": "+5511987654321", "+5521987654321": "+5521987654321", "+55190": "", "+5508001234567": "", "+5509001234567": "", "+551112345678": "",
+		// Without + it is never a call abroad.
+		"14155550100": "", "0014155550100": "", "351912345678": "", "0351912345678": "",
+		"190": "", "911": "", "112": "", "+911": "", "+1911": "", "+112": "", "0900123456": "",
+		"+870773123456": "", "+881612345678": "", "+882161234567": "", "+883510012345": "", "+8881234567": "", "+80012345678": "", "+80812345678": "", "+979123456789": "", "+19005550100": "",
+		"+0123456789": "", "+1234567890123456": "", "+1415555;x": "", "+1415555010p": "", "++14155550100": "",
+	} {
+		if got, _ := dialed(in, "11", true); got != want {
+			t.Errorf("%q became %q, want %q", in, got, want)
+		}
+	}
+}
+
+// The whole path: the phone dials abroad, and the carrier sees the number only if the option is on.
+func TestInternationalCall(t *testing.T) {
+	for _, on := range []bool{false, true} {
+		t.Run(fmt.Sprint(on), func(t *testing.T) {
+			t.Parallel()
+			url, token, op := simulate(t, engmedia.CodecPCMU, "answers")
+			p := newPhone(t, startRamal(t, url, token, func(c *config) { c.International = on }), "PCMU")
+			id, uri := p.dial("+14155550100")
+			if !on {
+				p.next(" 403 ")
+			} else {
+				ok := p.next(" 200 ")
+				tag := toTag.FindStringSubmatch(field(ok, "To"))[1]
+				p.write(p.request("ACK", uri, id, tag, "", ""))
+				p.write(p.request("BYE", uri, id, tag, "", ""))
+				p.next(" 200 ")
+			}
+			op.mu.Lock()
+			defer op.mu.Unlock()
+			if strings.Contains(op.to, "+14155550100") != on {
+				t.Errorf("option=%t, but the carrier saw a call=%t", on, op.to != "")
+			}
+		})
 	}
 }
 
