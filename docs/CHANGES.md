@@ -155,4 +155,4 @@ It carries the licenses of what is linked into the program and names the commit 
 - **Repository:** `nx620v-phone` is now `router-phone`, because it serves two routers. Old links lead to the new address. The package names stay the same.
 - **Releases** are no longer marked as pre-releases. The project is still experimental.
 - **Programs:** no change since 0.3.3.
-- **Result:** on an NX620v, 0.3.3 registered on a carrier (724-11) over VoLTE and over VoWiFi, and a phone connected to the extension. No call was seen with it yet.
+- **Result:** on an NX620v, 0.3.3 registered on a carrier (724-11) over VoLTE and over VoWiFi, and a phone connected to the extension. With 0.3.4, calls worked in both directions over both paths, with audio both ways, for 8 to 20 seconds each.
