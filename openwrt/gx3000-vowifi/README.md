@@ -14,6 +14,8 @@ The [release workflow](../../.github/workflows/release.yml) builds it. On a tag,
 apk add --allow-untrusted --no-network /tmp/gx3000-vowifi.apk
 ```
 
+To update, run `apk del gx3000-vowifi` before `apk add`. Two versions do not fit in the memory of the router, and a direct update stops with "No space left on device", leaving the old version in place. The settings and the received SMS are kept.
+
 The line comes turned off, with a random password. Turn it on in the page. While it is on, the modem's own calls and the RJ-11 port are off, because a carrier splits the calls between two registrations. Turning it off, or removing the package, gives them back.
 
 | Path | Content |

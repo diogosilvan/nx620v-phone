@@ -1,22 +1,32 @@
-> **Experimental. No warranty. Use it at your own risk.** This is not an emergency phone: numbers such as 190, 192 and 193 are refused. Calls go through your line and may be charged. Not affiliated with TP-Link or with any carrier.
+> **Experimental. No warranty. Use it at your own risk.** This is not an emergency phone: numbers such as 190, 192 and 193 are refused. Calls go through your line and may be charged. Not affiliated with TP-Link, Intelbras or any carrier.
 
-Programs for the TP-Link NX620v (ARM64 Linux). They are downloaded and checked by the **Phone** tab of [NX620v Suite](https://github.com/diogosilvan/nx620v-suite/tree/feat/vowifi), which is still a development branch. You do not need to download them by hand.
+### Which file is for your router
 
-| Package | Programs | What it does |
+| Router | File | How to install |
 |---|---|---|
-| `nx620v-phone` | `mdd-sip`, `mdd-volte` | SIP extension on your home network, over the modem's own VoLTE. Recommended path. |
-| `nx620v-vowifi` | `mdd-vowifi`, `mdd-aka-at` | Optional backup: the same extension over VoWiFi. |
+| **TP-Link NX620v** | `nx620v-phone-*.tar.gz` and, optionally, `nx620v-vowifi-*.tar.gz` | The **Phone** tab of [NX620v Suite](https://github.com/diogosilvan/nx620v-suite/tree/feat/vowifi) downloads and checks them. Each panel accepts only the versions it knows. |
+| **Intelbras GX3000** with OpenWrt | `gx3000-vowifi-*.apk` | Copy it to the router and run `apk add --allow-untrusted --no-network FILE`. Then open **Services > Telefone SIP**. |
 
-### New in 0.2.2
+The GX3000 needs the [OpenWrt port](https://github.com/amorim/gx3000-openwrt) 0.4.0. The package does not work on the original Intelbras firmware. To update it, run `apk del gx3000-vowifi` first: two versions do not fit in the memory of the router. The settings and the received SMS are kept.
 
-- **VoLTE on more networks:** before registering, `mdd-volte` corrects the modem's IMS settings that block VoLTE (contributed by [Arthur Londero](https://github.com/londresarthur/nx620v-suite)). These settings stay saved in the modem. When one changes, the router loses its internet for some seconds.
-- **Fewer interruptions:** a carrier that never accepts the line no longer makes the radio restart on every attempt.
-- **International calls:** new option, off by default. Numbers must be dialed with `+`. Simulated only, and it needs a panel that offers it.
+| Router | VoLTE | VoWiFi |
+|---|---|---|
+| TP-Link NX620v | yes, the recommended path | yes, a backup |
+| Intelbras GX3000 | no | yes; the RJ-11 port does not call while it is on |
+
+### New in 0.3.0
+
+- **Intelbras GX3000:** package with its own page. The programs recognize the router.
+- **Service numbers:** `mdd-sip` can be allowed to dial chosen customer service numbers of carriers (103xx, 105xx and 106xx). Off by default on the NX620v.
+- **Refused calls** now leave the reason in the log, with long numbers masked.
+- **VoWiFi engine built for ARMv8.0**, so that one program serves both routers.
 
 ### Tested so far
 
-- **VoLTE:** calls worked on networks 724-11, 724-77, 724-03 (with G.722 RTP), and 724-10 (5G SA with automatic EPS Fallback to LTE and Fast Return to 5G SA). On network 724-02, an outgoing call worked since 0.2.2; incoming calls were not tested there.
-- **VoWiFi:** calls and incoming SMS worked on 724-11. Network 724-77 refused the line.
+- **This version has not been run on an NX620v yet.** The results below for that router are from 0.2.2.
+- **Intelbras GX3000:** VoWiFi on 724-11. This version registered. An outgoing call, the hourly renewal and the return of the line after a restart were seen with the previous package. Incoming calls are not tested.
+- **NX620v, VoLTE:** calls worked on networks 724-11, 724-77, 724-03 (with G.722 RTP), and 724-10 (5G SA with automatic EPS Fallback to LTE and Fast Return to 5G SA). On network 724-02, an outgoing call worked since 0.2.2; incoming calls were not tested there.
+- **NX620v, VoWiFi:** calls and incoming SMS worked on 724-11. Network 724-77 refused the line.
 - **Not proven:** sending SMS. The carrier accepted the messages and then reported them as not delivered.
 
 ### License and source
