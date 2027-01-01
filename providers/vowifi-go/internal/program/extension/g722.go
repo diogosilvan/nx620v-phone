@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-package main
+package extension
 
 // G.722 at 64 kbit/s (mode 1) in integer arithmetic, as in ITU-T Recommendation G.722.
 // Each byte carries two 16 kHz samples: 6 bits of the low band and 2 of the high one.

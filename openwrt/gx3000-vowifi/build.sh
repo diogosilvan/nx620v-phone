@@ -1,15 +1,16 @@
 #!/bin/bash
-# Packs mdd-sip, mdd-vowifi and mdd-aka-at with the files here, for OpenWrt on the Intelbras GX3000.
+# Packs mdd-phone with the files here, for OpenWrt on the Intelbras GX3000.
 # Usage: build.sh VERSION BIN_DIR APK OUTPUT_DIR LICENSE_DIR. Needs fakeroot, aarch64-linux-gnu-strip and
-# apk-tools 3 (APK is its program). LICENSE_DIR has the texts from the packages of the NX620v.
+# apk-tools 3 (APK is its program). LICENSE_DIR has the texts from the package nx620v-all.
 set -euo pipefail
 src=$(cd "$(dirname "$0")" && pwd); ver=$1-r1; bin=$2; apk=$3; out=$4; lic=$5; export src bin apk out lic ver
 fakeroot bash -euo pipefail -c '
 t=$(mktemp -d); trap "rm -rf $t" EXIT
 cp -r "$src/files/." $t/; mkdir -p $t/usr/bin
-for p in mdd-sip mdd-vowifi mdd-aka-at; do install -m755 "$bin/$p" $t/usr/bin/; done
-aarch64-linux-gnu-strip $t/usr/bin/mdd-vowifi # the C library brings debug data
-cp -r "$lic"/. $t/usr/share/doc/gx3000-vowifi/; find $t/usr/share/doc/gx3000-vowifi -name "*LICENSE*.txt" -exec gzip -9n {} +
+install -m755 "$bin/mdd-phone" $t/usr/bin/
+aarch64-linux-gnu-strip $t/usr/bin/mdd-phone # the C library brings debug data
+for p in mdd-sip mdd-vowifi mdd-aka-at; do ln -s mdd-phone $t/usr/bin/$p; done
+mkdir -p $t/usr/share/doc/gx3000-vowifi; cp -r "$lic"/. $t/usr/share/doc/gx3000-vowifi/; find $t/usr/share/doc/gx3000-vowifi -name "*LICENSE*.txt" -exec gzip -9n {} +
 find $t -type d -exec chmod 755 {} +; find $t -type f ! -path "*/usr/bin/*" -exec chmod 644 {} +
 chmod 755 $t/etc/init.d/vowifi $t/usr/libexec/vowifi/vowifi-phone; chown -R 0:0 $t
 chmod 755 "$src"/scripts/*

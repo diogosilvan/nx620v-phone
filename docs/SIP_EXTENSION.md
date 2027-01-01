@@ -60,7 +60,7 @@ An Asterisk server should be able to register as a client with the same account.
 
 ## Limits
 
-- **Brazilian dialing rules.** Ordinary Brazilian landline and mobile numbers are accepted. Emergency, toll-free and premium numbers are refused. With `international` on, numbers of other countries are accepted too, but only when dialed with `+`; satellite, global, shared-cost and toll-free networks and `+1 900` stay refused. Premium numbers *inside* other countries are not recognized. This option was only simulated. To use another country's local format, change `allowed` and `dialed` in `cmd/mdd-sip/server.go`.
+- **Brazilian dialing rules.** Ordinary Brazilian landline and mobile numbers are accepted. Emergency, toll-free and premium numbers are refused. With `international` on, numbers of other countries are accepted too, but only when dialed with `+`; satellite, global, shared-cost and toll-free networks and `+1 900` stay refused. Premium numbers *inside* other countries are not recognized. This option was only simulated. To use another country's local format, change `allowed` and `dialed` in `internal/program/extension/server.go`.
 - No SIP over TCP or TLS, no encrypted audio (SRTP), no video and no SMS over SIP.
 - If the tunnel closes, the call in progress is lost. With `register` on, `mdd-sip` restarts the line when it is idle, at most once a minute after a successful start. This is simulated only; see the known problems in the [README](../README.md).
 

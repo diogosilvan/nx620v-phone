@@ -2,14 +2,15 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Packs the phone components for the TP-Link NX620v (Linux ARM64).
 
-There are two packages, always released together with the same version: "phone", with the SIP
-extension and the modem's VoLTE, and "vowifi", an optional extra with the VoWiFi engine.
+There are three packages, always released together with the same version. "all" has the four
+programs in one file, mdd-phone. "phone", with the SIP extension and the modem's VoLTE, and "vowifi",
+an optional extra with the VoWiFi engine, are for the panels that still expect separate programs.
 
 The same commit and binaries always give the same bytes. The package carries the licenses of
 everything linked into the programs and says where the exact source is.
 
 usage: package-nx620v.py VERSION BIN_DIR CODEC_SRC_DIR GO OUTPUT_DIR
-BIN_DIR holds mdd-vowifi, mdd-aka-at, mdd-sip and mdd-volte. CODEC_SRC_DIR holds the unpacked
+BIN_DIR holds mdd-phone, mdd-vowifi, mdd-aka-at, mdd-sip and mdd-volte. CODEC_SRC_DIR holds the unpacked
 opencore-amr-* and vo-amrwbenc-* sources. GOMODCACHE must be set.
 """
 import glob
@@ -23,8 +24,8 @@ import subprocess
 import sys
 import tarfile
 
-PACKAGES = {"phone": ("mdd-sip", "mdd-volte"), "vowifi": ("mdd-vowifi", "mdd-aka-at")}
-PURPOSE = {"phone": "SIP extension and VoLTE line", "vowifi": "Optional VoWiFi engine"}
+PACKAGES = {"all": ("mdd-phone",), "phone": ("mdd-sip", "mdd-volte"), "vowifi": ("mdd-vowifi", "mdd-aka-at")}
+PURPOSE = {"all": "SIP extension, VoLTE line and VoWiFi engine in one program", "phone": "SIP extension and VoLTE line", "vowifi": "Optional VoWiFi engine"}
 CODECS = "AMR codecs: opencore-amr 0.1.6 and vo-amrwbenc 0.1.3, from https://sourceforge.net/projects/opencore-amr/\n"
 REPOSITORY = "https://github.com/diogosilvan/nx620v-phone"
 LICENSE = re.compile(r"^(licen[cs]e|copying|notice|patents)([._-].*)?$", re.I)
@@ -97,7 +98,7 @@ def pack(package, programs, version, bins, codecs, go, folder):
     notices = [("Go standard library " + go_version, license_files(os.path.join(os.environ["GOROOT"])))]
     for path, ver in sorted(modules.items()):
         notices.append((f"{path} {ver}", license_files(module_dir(cache, path, ver))))
-    codec = "mdd-vowifi" in programs  # the only one that links the AMR codecs
+    codec = bool({"mdd-vowifi", "mdd-phone"} & set(programs))  # the ones that link the AMR codecs
     for pattern in ("opencore-amr-*", "vo-amrwbenc-*") if codec else ():
         source = [d for d in glob.glob(os.path.join(codecs, pattern)) if os.path.isdir(d)][0]
         notices.append((os.path.basename(source), license_files(source)))
@@ -117,7 +118,7 @@ These programs are free software, without any warranty. {" and ".join(programs)}
 under the GNU AGPL 3.0; parts shared with the rest of the project are under the GNU GPL 3.0.
 
 Complete source of this version: {REPOSITORY}/tree/{commit}
-{CODECS if codec else ""}Built with {go_version}, CGO_ENABLED=1 for mdd-vowifi and 0 for the others.
+{CODECS if codec else ""}Built with {go_version}, CGO_ENABLED=1 for mdd-phone and mdd-vowifi, and 0 for the others.
 
 If you change these programs and let others use them over a network, the AGPL requires you to
 offer them the source of your version.

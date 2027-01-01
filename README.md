@@ -4,7 +4,7 @@ A phone line **inside the TP-Link NX620v 5G router**: calls through any SIP app,
 
 > **Experimental, no warranty, use at your own risk. Never rely on it for emergency calls:** `mdd-sip` refuses emergency numbers. Calls are charged according to your plan. Not affiliated with TP-Link or with any carrier.
 
-These four programs are an optional component of [NX620v Suite](https://github.com/londresarthur/nx620v-suite), kept apart because of their size and license. The panel downloads, configures and watches them. The panel with the **Phone** tab is still on a [development branch](https://github.com/diogosilvan/nx620v-suite/tree/feat/vowifi).
+These four programs are an optional component of [NX620v Suite](https://github.com/londresarthur/nx620v-suite), kept apart because of their size and license. The panel downloads, configures and watches them.
 
 ```text
                     ┌─ mdd-volte ── the router's own modem ── VoLTE ──────── carrier
@@ -21,6 +21,8 @@ SIP app ── mdd-sip ─┤
 | | `mdd-aka-at` | Connects the engine to the SIM, and stores received SMS | [AT SIM bridge](docs/AT_SIM_BRIDGE.md) |
 
 Only one path is registered at a time.
+
+The four programs also exist as a single file, `mdd-phone`. It acts as the program whose name it is called by, as with a symbolic link, or whose name is the first argument: `mdd-phone mdd-sip CONFIG.json`. Each one still runs in its own process.
 
 ## Status
 
@@ -70,7 +72,7 @@ The folders and module names are the same as in [mdd-sim-gateway](https://github
 
 | Folder | Content |
 |---|---|
-| `providers/vowifi-go` | the four programs and the VoWiFi provider |
+| `providers/vowifi-go` | the four programs (`internal/program`) and the VoWiFi provider |
 | `providers/vowifi-go/upstream/vowifi-go` | modified copy of [vowifi-go](https://github.com/boa-z/vowifi-go) |
 | `go-runtime` | shared packages: local API, media and state |
 | `tools` | codec build and packaging |

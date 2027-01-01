@@ -55,7 +55,7 @@ jobs:
         working-directory: providers/vowifi-go
         env:
           CGO_ENABLED: 0
-        run: go test -count=1 ./cmd/mdd-sip ./cmd/mdd-aka-at ./internal/volte
+        run: go test -count=1 ./cmd/mdd-sip ./cmd/mdd-volte ./cmd/mdd-aka-at ./internal/program/extension ./internal/program/simbridge ./internal/program/modemline ./internal/volte
 
       - name: Build the programs
         working-directory: providers/vowifi-go
@@ -70,6 +70,8 @@ jobs:
           export CGO_ENABLED=1 GOARM64=v8.0 CGO_CFLAGS=-O2 PKG_CONFIG_LIBDIR="$WORK/codecs/lib/pkgconfig"
           export CC="$ZIG cc -target aarch64-linux-musl" CXX="$ZIG c++ -target aarch64-linux-musl"
           go build -trimpath -buildvcs=false -ldflags='-s -w -linkmode external -extldflags "-static"' -o "$WORK/bin/mdd-vowifi" ./cmd/mdd-vowifi
+          # The four in one file, without inlining: smaller, for the little space of the routers.
+          go build -trimpath -buildvcs=false -gcflags=all=-l -ldflags='-s -w -linkmode external -extldflags "-static"' -o "$WORK/bin/mdd-phone" ./cmd/mdd-phone
 
       - name: Pack
         run: |
@@ -94,10 +96,8 @@ jobs:
       - name: Pack for the GX3000
         run: |
           set -euo pipefail
-          for p in phone vowifi; do
-            mkdir -p "$WORK/licenses/$p"
-            tar xzf "$WORK/out/nx620v-$p-${VERSION#v}-arm64.tar.gz" -C "$WORK/licenses/$p" --wildcards '*.txt'
-          done
+          mkdir "$WORK/licenses"
+          tar xzf "$WORK/out/nx620v-all-${VERSION#v}-arm64.tar.gz" -C "$WORK/licenses" --wildcards '*.txt'
           openwrt/gx3000-vowifi/build.sh "${VERSION#v}" "$WORK/bin" "$WORK/apk-tools/build/src/apk" "$WORK/out" "$WORK/licenses"
           cd "$WORK/out" && sha256sum *.tar.gz *.apk | tee SHA256SUMS.txt
           echo "::notice::$(tr '\n' ' ' < SHA256SUMS.txt)"

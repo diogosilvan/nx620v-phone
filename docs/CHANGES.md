@@ -118,11 +118,17 @@ The four programs were first developed in [diogosilvan/mdd-sim-gateway](https://
 - **`openwrt/gx3000-vowifi`:** service, LuCI page and package for the GX3000.
 - **Result:** registration and outgoing calls seen on a carrier (724-11): registration with this version, and an outgoing call with a shell version of the same QMI requests. Not yet run on an NX620v.
 
+## Next version: one program
+
+- **`cmd/mdd-phone`:** the four programs in one file, because they share almost all of their code. Their code moved from `cmd/mdd-*` to `internal/program`, without changes; the separate programs are still built.
+- **Packages:** `gx3000-vowifi` now carries `mdd-phone`. The new `nx620v-all` has it too, for a panel that runs `mdd-phone NAME ARGUMENTS`. `nx620v-phone` and `nx620v-vowifi` stay as they were, for the current panels.
+- **Result:** on a GX3000, 6.5 MB installed instead of 13.7 MB. It was updated over 0.3.0 and registered on a carrier (724-11). Calls with this build and the NX620v are not tested yet.
+
 ## Tests
 
 ```sh
 cd providers/vowifi-go
-go test ./cmd/mdd-aka-at ./cmd/mdd-sip ./internal/...
+go test ./cmd/... ./internal/...
 (cd upstream/vowifi-go && go test ./engine/swu ./runtimehost/...)
 ```
 
@@ -130,8 +136,9 @@ Several tests need cgo and the AMR libraries. On Windows, `TestBoltOperationStor
 
 ## Packages for the NX620v
 
-`tools/package-nx620v.py` writes two packages with the same version, meant to be released together:
+`tools/package-nx620v.py` writes three packages with the same version, meant to be released together:
 
+- `nx620v-all`: `mdd-phone`, the four programs in one file.
 - `nx620v-phone`: `mdd-sip` and `mdd-volte`, the extension and the line over the modem's VoLTE.
 - `nx620v-vowifi`: `mdd-vowifi` and `mdd-aka-at`, an optional extra for a line over VoWiFi.
 
