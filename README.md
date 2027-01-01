@@ -10,7 +10,7 @@ On the NX620v, it is an optional component of [NX620v Suite](https://github.com/
                     ┌─ mdd-volte ── the router's own modem ── VoLTE ──────── carrier
 SIP app ── mdd-sip ─┤
                     └─ mdd-vowifi ─ IPsec tunnel over the internet, VoWiFi ─ carrier
-                          └─ mdd-aka-at ── AT commands ── SIM
+                          └─ mdd-aka-at ── AT or QMI ───── SIM
 ```
 
 Everything is in one file, `mdd-phone`, which has four programs:
@@ -26,9 +26,20 @@ Only one path is registered at a time.
 
 `mdd-phone` acts as the program whose name it is called by, as with a symbolic link, or whose name is the first argument: `mdd-phone mdd-sip CONFIG.json`. Each one still runs in its own process.
 
+## Install
+
+Get the files from the [latest release](https://github.com/diogosilvan/router-phone/releases/latest).
+
+| Router | VoLTE | VoWiFi | How to install |
+|---|---|---|---|
+| **TP-Link NX620v** | yes | yes | In the **Phone** tab of [NX620v Suite](https://github.com/londresarthur/nx620v-suite), which downloads the version it was made for. Versions up to 2.2.1 install 0.2.x. |
+| **Intelbras GX3000** with OpenWrt | no: the voice never reaches the processor | yes | Copy `gx3000-vowifi-*.apk` to the router and run `apk add --allow-untrusted --no-network FILE`. See the [package guide](openwrt/gx3000-vowifi). |
+
+The programs are the same. `mdd-aka-at` recognizes the router and chooses how to reach the SIM.
+
 ## Status
 
-Tested in December 2026 and January 2027 on the NX620v, with Brazilian carriers:
+Tested in December 2026 and January 2027 with Brazilian carriers. On the NX620v:
 
 | Network | VoLTE | VoWiFi |
 |---|---|---|
@@ -38,24 +49,18 @@ Tested in December 2026 and January 2027 on the NX620v, with Brazilian carriers:
 | 724-77 | calls worked | refused by the carrier |
 | 724-02 | outgoing call worked since 0.2.2; incoming not tested | server not found in public DNS |
 
+- **On the NX620v, these calls were made with 0.2.2 and older.** The single program of 0.3.x registered on 724-11 over both paths, but no call was seen with it yet.
 - **Sending SMS is not proven:** a carrier accepted the messages and then reported them as not delivered.
-- **Longest test:** 70 minutes, over VoWiFi. Several hours have not been tested.
+- **Longest test on the NX620v:** 70 minutes, over VoWiFi.
 - **Key renewal requested by the carrier is refused** in VoWiFi. If the carrier then closes the tunnel, the line connects again.
-- **Intelbras GX3000:** VoWiFi only, tested on 724-11. Calls worked in both directions; the incoming one lasted 17 seconds.
+- **Intelbras GX3000:** VoWiFi only, tested on 724-11. Calls worked in both directions; the incoming one lasted 17 seconds. The line stayed registered for over 8 hours.
 - **`mdd-volte` works only on the NX620v**, because it uses that router's modem commands and sound device.
-
-## Routers
-
-The same programs run on both. `mdd-aka-at` recognizes the router and chooses how to reach the SIM.
-
-| Router | VoLTE | VoWiFi | Installation |
-|---|---|---|---|
-| TP-Link NX620v | yes | yes | the panel of NX620v Suite |
-| Intelbras GX3000 with OpenWrt | no: the voice never reaches the processor | yes | [OpenWrt package](openwrt/gx3000-vowifi) with its own page |
 
 ## Build
 
-Go 1.26.3 or newer. Three programs need nothing else:
+Releases carry `mdd-phone`, which needs the AMR codecs as static libraries. [The release workflow](.github/workflows/release.yml) has the complete recipe: it fetches the compiler and the codecs, checks their hashes, runs the tests, builds and packs.
+
+For development, three of the programs build alone with Go 1.26.3 or newer:
 
 ```sh
 cd providers/vowifi-go
@@ -64,9 +69,7 @@ for p in mdd-sip mdd-volte mdd-aka-at; do
 done
 ```
 
-`mdd-vowifi` also needs the AMR codecs, as static libraries. [The release workflow](.github/workflows/release.yml) has the complete recipe: it fetches the compiler and the codecs, checks their hashes, runs the tests, builds and packs.
-
-To publish a version, push a tag such as `v0.2.1`. The result is a release with one file for each router and their checksums, which the panel of the NX620v then needs.
+To publish a version, push a tag such as `v0.3.4`. The result is a release with one file for each router and their checksums, which NX620v Suite then needs.
 
 ## Layout
 
