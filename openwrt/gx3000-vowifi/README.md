@@ -6,13 +6,7 @@ Only VoWiFi works on this router. Its modem sends the voice of VoLTE calls direc
 
 ## Build
 
-Build the programs as the [release workflow](../../.github/workflows/release.yml) does, then:
-
-```sh
-openwrt/gx3000-vowifi/build.sh 0.3.0 BIN_DIR /path/to/apk OUTPUT_DIR
-```
-
-`apk` comes from apk-tools 3, the package manager of OpenWrt. The package is not signed.
+The [release workflow](../../.github/workflows/release.yml) builds it. On a tag, the package goes to the release; on a work branch, it is in the `packages` artifact of the run. `build.sh` does the last step and can also run alone. The package is not signed.
 
 ## Install
 
