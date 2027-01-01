@@ -16,7 +16,9 @@ const methods = {
 		for (let n in [ 'bridge', 'engine', 'sip' ]) out.programs[n] = inst?.[n]?.running == true;
 		out.ip = ubus.call('network.interface.lan', 'status')?.['ipv4-address']?.[0]?.address;
 		out.carrier = trim(readfile(R + '/carrier') || '');
-		let reg = ubus.call('at-daemon', 'sendat', { at_port: '/dev/wwan0at0', at_cmd: 'AT+CIREG?', timeout: 2 })?.response || '';
+		out.waiting = trim(readfile(R + '/waiting') || '');
+		// Without a card the modem has nothing to tell, and the question would only keep it busy.
+		let reg = length(out.waiting) ? '' : ubus.call('at-daemon', 'sendat', { at_port: '/dev/wwan0at0', at_cmd: 'AT+CIREG?', timeout: 2 })?.response || '';
 		out.modem_voice = match(reg, /\+CIREG: *[0-9],1/) != null;
 		let s = stat(R + '/curlrc') ? parse(run(`curl -s -m 2 -K ${R}/curlrc http://127.0.0.1:39001/v1/status`)) : null;
 		if (s?.runtime) {

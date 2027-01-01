@@ -124,6 +124,10 @@ The four programs were first developed in [diogosilvan/mdd-sim-gateway](https://
 - **Packages:** `gx3000-vowifi` now carries `mdd-phone`. The new `nx620v-all` has it too and replaces `nx620v-phone` and `nx620v-vowifi`. The panel of the NX620v must change to use it, running `mdd-phone NAME ARGUMENTS`; until then it stays on 0.2.2.
 - **Result:** on a GX3000, 6.5 MB installed instead of 13.7 MB. It was updated over 0.3.0 and registered on a carrier (724-11), where an outgoing call worked. Incoming calls and the NX620v are not tested yet.
 
+## 0.3.2: wait for the SIM without pressing the modem
+
+- **GX3000:** while there is no SIM card, the service asks the modem one light question, at intervals of up to two minutes, instead of reading the card every ten seconds. On SIM 2, which was empty, the modem had stopped answering. The page says when the card is missing, wants its PIN or the modem does not answer.
+
 ## Tests
 
 ```sh
