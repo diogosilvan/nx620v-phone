@@ -99,11 +99,16 @@ Base: `lovitus/mdd-sim-gateway` at `b857dc2`. Changes made in December 2026. Eac
 
 - **`cmd/mdd-aka-at`:** [AT SIM bridge](AT_SIM_BRIDGE.md). Used on a carrier under an earlier name; the version here has the same logic, translated and with a configurable AT program.
 - **`cmd/mdd-sip`:** [SIP extension](SIP_EXTENSION.md). Used with an Android phone on a carrier, over VoWiFi and VoLTE, and with G.722 RTP on an outgoing VoLTE call (724-03).
-- **`cmd/mdd-volte` (`internal/volte/provision.go`, `internal/volte/line.go`):** [VoLTE line](VOLTE_LINE.md). Provisions the minimal MediaTek IMS NVRAM keys (`voice_support=1`, `sms_support=1`, `mncmcc_pass_flag=0`, `nw_vops_rule=0`, `user_agent="TP-Link NX620v"` replacing `"VoLTE/WFC UA"`, and carrier-aware `UA_net_ipsec` with automatic `1`/`0` fallback for unknown networks). Seen on carriers 724-03 (VoLTE + G.722 RTP) and 724-10 (5G SA with EPS Fallback to VoLTE and Fast Return).
+- **`cmd/mdd-volte` (`internal/volte/provision.go`, `internal/volte/line.go`):** [VoLTE line](VOLTE_LINE.md). Provisions the minimal MediaTek IMS NVRAM keys (`voice_support=1`, `sms_support=1`, `mncmcc_pass_flag=0`, `nw_vops_rule=0`, `user_agent="TP-Link NX620v"` replacing `"VoLTE/WFC UA"`, and carrier-aware `UA_net_ipsec` with a `1`/`0` fallback for unknown networks, tried once per SIM). Seen on carriers 724-03 (VoLTE + G.722 RTP) and 724-10 (5G SA with EPS Fallback to VoLTE and Fast Return).
 
 ## Separate repository
 
 The four programs were first developed in [diogosilvan/mdd-sim-gateway](https://github.com/diogosilvan/mdd-sim-gateway), up to commit `d23bcba`. This repository keeps only the packages they use, with their tests. Two tests of the Android agent's file formats were left out, because the agent is not here. At the split, `mdd-sip`, `mdd-volte` and `mdd-aka-at` built from both places were identical, and the code of `mdd-vowifi` was the same. Since then, `mdd-sip` sets the logger of its SIP library once, at start, because several extensions in one process (as in the tests) wrote to it at the same time. That was the only data race that `go test -race` found here. A test of `vowifi-go` that could block forever on a slow computer also got more time.
+
+## 0.2.2
+
+- **`cmd/mdd-sip`:** new option `international`, off by default, to call numbers of other countries dialed with `+`. Simulated only.
+- **`cmd/mdd-volte`:** a carrier that never accepts the line no longer makes the modem restart its radio and write its settings on every attempt. The IPsec fallback runs once per SIM, and its previous value is put back if it does not help. The fallback was only simulated. With these settings, 724-02 registered in about 7 seconds on a router where it had not registered in 45.
 
 ## Tests
 

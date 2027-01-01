@@ -24,7 +24,7 @@ Only one path is registered at a time.
 
 ## Status
 
-Tested in December 2026 on one NX620v, with Brazilian carriers:
+Tested in December 2026 and January 2027 on the NX620v, with Brazilian carriers:
 
 | Network | VoLTE | VoWiFi |
 |---|---|---|
@@ -32,7 +32,7 @@ Tested in December 2026 on one NX620v, with Brazilian carriers:
 | 724-10 | calls worked (5G SA with EPS Fallback to LTE and Fast Return to 5G SA) | not tested |
 | 724-03 | outgoing call worked with G.722 RTP audio | not tested |
 | 724-77 | calls worked | refused by the carrier |
-| 724-02 | uses the same TIM IMS profile (`UA_net_ipsec=0`) as 724-03 | server not found in public DNS |
+| 724-02 | registers in about 7 seconds since 0.2.2; calls not confirmed yet | server not found in public DNS |
 
 - **Sending SMS is not proven:** a carrier accepted the messages and then reported them as not delivered.
 - **Longest test:** 70 minutes, over VoWiFi. Several hours have not been tested.
