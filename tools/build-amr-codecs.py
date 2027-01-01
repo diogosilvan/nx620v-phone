@@ -13,7 +13,8 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
-TARGET = ["-target", "aarch64-linux-musl", "-mcpu=cortex_a55"]
+# Plain ARMv8.0: the Cortex-A53 of the GX3000 has no instructions of 8.2, which the A55 of the NX620v has.
+TARGET = ["-target", "aarch64-linux-musl", "-mcpu=generic"]
 FLAGS = ["-O2", "-w", "-fno-sanitize=undefined", "-fwrapv", "-fno-strict-aliasing"]
 CXX_FLAGS = ["-std=gnu++11", "-fno-exceptions", "-fno-rtti"]
 
