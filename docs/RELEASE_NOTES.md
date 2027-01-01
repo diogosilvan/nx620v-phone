@@ -4,15 +4,20 @@
 
 | Router | File | How to install |
 |---|---|---|
-| **TP-Link NX620v** | `nx620v-phone-*.tar.gz` and, optionally, `nx620v-vowifi-*.tar.gz` | The **Phone** tab of [NX620v Suite](https://github.com/diogosilvan/nx620v-suite/tree/feat/vowifi) downloads and checks them. Each panel accepts only the versions it knows. |
+| **TP-Link NX620v** | `nx620v-phone-*.tar.gz` and, optionally, `nx620v-vowifi-*.tar.gz` | The **Phone** tab of [NX620v Suite](https://github.com/londresarthur/nx620v-suite) downloads and checks them. Each panel accepts only the versions it knows. |
 | **Intelbras GX3000** with OpenWrt | `gx3000-vowifi-*.apk` | Copy it to the router and run `apk add --allow-untrusted --no-network FILE`. Then open **Services > Telefone SIP**. |
 
-The GX3000 needs the [OpenWrt port](https://github.com/amorim/gx3000-openwrt) 0.4.0. The package does not work on the original Intelbras firmware. To update it, run `apk del gx3000-vowifi` first: two versions do not fit in the memory of the router. The settings and the received SMS are kept.
+The GX3000 needs the [OpenWrt port](https://github.com/amorim/gx3000-openwrt) 0.4.0. The package does not work on the original Intelbras firmware. To update it, install the new file over the old one. The settings and the received SMS are kept.
 
 | Router | VoLTE | VoWiFi |
 |---|---|---|
 | TP-Link NX620v | yes, the recommended path | yes, a backup |
 | Intelbras GX3000 | no | yes; the RJ-11 port does not call while it is on |
+
+### New since 0.3.0
+
+- **One program:** `mdd-phone` has the four programs in one file. The GX3000 package takes 6.5 MB of the router instead of 13.7 MB, and updates no longer stop for lack of space.
+- **`nx620v-all`:** the same single program for the NX620v, for a panel that supports it. The current panels keep using `nx620v-phone` and `nx620v-vowifi`.
 
 ### New in 0.3.0
 

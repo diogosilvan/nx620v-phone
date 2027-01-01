@@ -2,7 +2,7 @@
 
 //go:build !linux
 
-package main
+package modemline
 
 import "github.com/lovitus/mdd-sim-gateway/providers/vowifi-go/internal/volte"
 
