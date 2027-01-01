@@ -279,6 +279,7 @@ func TestProvisionUnknownCarrierIPsecFallback(t *testing.T) {
 		"user_agent":       defaultUserAgent,
 		"UA_net_ipsec":     "1",
 	})
+	m.cimi = "999990000000001"
 	m.requireCycle = true
 
 	r, err := ecfgRig(m).Start(context.Background())

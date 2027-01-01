@@ -14,7 +14,7 @@ sound card layout and audio service. It must run as root on the router.
 
 | What | State |
 |---|---|
-| Registering for VoLTE | works on networks 724-11, 724-10 (including 5G SA) and 724-03 |
+| Registering for VoLTE | works on networks 724-11, 724-10 (including 5G SA), 724-03 and 724-02 |
 | Audio in both directions at 16 kHz | works |
 | Caller's number | reported by the modem |
 | `mdd-volte` with `mdd-sip` and a SIP phone | outgoing and incoming calls worked in PCMU on 724-11; outgoing call worked with G.722 RTP on 724-03 |
@@ -40,8 +40,10 @@ Use the same address and token as the engine of `mdd-sip`, and `"register": true
 - Before registering, if the modem is not already registered on IMS, `mdd-volte` checks the MediaTek IMS NVRAM keys (`AT+ECFGGET`) and updates only those that block VoLTE registration on stock NX620v firmware:
   - `voice_support=1`, `sms_support=1`, `mncmcc_pass_flag=0`, `nw_vops_rule=0`.
   - `user_agent="TP-Link NX620v"` when the modem still has MediaTek's default `"VoLTE/WFC UA"` (or an empty value), which some carrier IMS cores reject with SIP 404. Any other custom `user_agent` is preserved.
-  - `UA_net_ipsec` is set for known carrier profiles (`0` for TIM Brasil `724-02`/`724-03`/`724-04`, `1` for Vivo/Claro `724-05`/`724-06`/`724-10`/`724-11`/`724-23`) because the modem does not always reload SBP settings on SIM swaps. For unknown networks, the modem's current value is kept and automatically flipped (`1` <-> `0`) halfway through the registration timeout if registration is still pending.
-  - If no key needs changing, nothing is written to NVRAM and the radio is not cycled. When at least one key changes, the modem briefly cycles the radio (`AT+CFUN=4`/`1`) so the IMS controller reloads NVRAM and clears any cached `Retry-After` backoff. These NVRAM keys stay saved when the line stops so subsequent starts avoid extra NVRAM writes and radio interruptions.
+  - `UA_net_ipsec` is set for known carrier profiles (`0` for TIM Brasil `724-02`/`724-03`/`724-04`, `1` for Vivo/Claro `724-05`/`724-06`/`724-10`/`724-11`/`724-23`) because the modem does not always reload SBP settings on SIM swaps. Where `1` is expected, any value other than `0` is kept: one router registered on 724-11 with `3`. The network is the SIM's own, even when it uses another one's radio. For unknown networks, the modem's current value is kept, and the other one (`1` <-> `0`) is tried halfway through the registration timeout if registration is still pending.
+  - If no key needs changing, nothing is written to NVRAM and the radio is not cycled. When at least one key changes, the modem briefly cycles the radio (`AT+CFUN=4`/`1`) so the IMS controller reloads NVRAM and clears any cached `Retry-After` backoff. The router has no internet for some seconds during that cycle.
+  - A line that fails is started again and again, so these cycles are limited: the other `UA_net_ipsec` value is tried once per SIM, only with coverage and only if the line never registered with the current one. If it does not help, the previous value is put back, with one more radio cycle. A setting the modem accepts but does not keep is not written again. This memory is lost when `mdd-volte` restarts or the SIM changes.
+  - NVRAM keys written here stay saved when the line stops so subsequent starts avoid extra NVRAM writes and radio interruptions.
 - Starting the line turns the modem's IMS switch and its voice path on. Stopping restores both.
   If the process is killed or the router loses power, the IMS switch may stay on.
 - Never run this line and the VoWiFi line together: the carrier would split calls between them.

@@ -40,6 +40,8 @@ type Factory struct {
 	Poll, RegisterTimeout time.Duration
 	// Prefix makes call identities unique across processes.
 	Prefix string
+
+	sim simMemory // only Start uses it, and the provider never runs two at once
 }
 
 const (
@@ -105,6 +107,7 @@ func (f *Factory) Start(ctx context.Context) (service.Runtime, error) {
 	l := &line{f: f, ctx: life, cancel: cancel, restoreIMS: !was, done: make(chan struct{})}
 	fail := func(code string, err error) (service.Runtime, error) {
 		cancel()
+		f.undoIPsec(ctx)
 		undo, stop := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
 		defer stop()
 		err = errors.Join(err, l.restore(undo))
@@ -112,6 +115,7 @@ func (f *Factory) Start(ctx context.Context) (service.Runtime, error) {
 		return nil, &service.StageError{Layer: "ims", Code: code, Err: err}
 	}
 	changed := false
+	f.rememberSIM(ctx)
 	if !alreadyReg {
 		changed = f.provision(ctx)
 		if ctx.Err() != nil {
@@ -122,24 +126,24 @@ func (f *Factory) Start(ctx context.Context) (service.Runtime, error) {
 		return fail("volte_switch_failed", err)
 	}
 	if changed {
-		f.Modem.AT(ctx, "AT+EIMSCFG=1,0,0,1,1,1")
+		f.Modem.AT(ctx, imsOn)
 	}
 	limit, stop := context.WithTimeout(ctx, f.RegisterTimeout)
 	defer stop()
 	fallbackAt := time.Now().Add(f.RegisterTimeout / 2)
-	flipped := false
 	for {
 		if yes, _ := registered(f.Modem.AT(limit, "AT+CIREG?")); yes {
+			f.sim.settled, f.sim.flippedFrom = true, ""
 			break
 		}
-		if !flipped && time.Now().After(fallbackAt) {
-			flipped = true
+		if time.Now().After(fallbackAt) && f.mayFlipIPsec(limit) {
+			f.sim.settled = true
 			if next, ok := f.flipIPsec(limit); ok {
 				log.Printf("volte: registration pending, retrying with UA_net_ipsec=%s", next)
 				if err = f.Modem.SetIMS(limit, true); err != nil {
 					return fail("volte_switch_failed", err)
 				}
-				f.Modem.AT(limit, "AT+EIMSCFG=1,0,0,1,1,1")
+				f.Modem.AT(limit, imsOn)
 				continue
 			}
 		}

@@ -16,11 +16,14 @@ const (
 	// IMS cores reject with SIP 404 even when the device IMEI and subscriber are valid.
 	defaultUserAgent = "TP-Link NX620v"
 	blockedUserAgent = "VoLTE/WFC UA"
+
+	imsOn = "AT+EIMSCFG=1,0,0,1,1,1"
 )
 
 var (
 	ecfgReply  = regexp.MustCompile(`\+ECFGGET:\s*"[^"]+"\s*,\s*"([^"]*)"`)
 	copsReply  = regexp.MustCompile(`\+COPS:\s*\d+\s*,\s*2\s*,\s*"(\d{5,6})"`)
+	onNetwork  = regexp.MustCompile(`\+COPS:\s*\d+\s*,\s*\d+\s*,\s*"[^"]+"`)
 	cimiReply  = regexp.MustCompile(`(?m)^\s*(\d{15})\s*$`)
 	baseECFGKV = []ecfgChange{
 		{key: "voice_support", value: "1"},
@@ -34,6 +37,29 @@ type ecfgChange struct {
 	key, value string
 }
 
+// simMemory limits what is tried on one SIM, because every change restarts the radio and the
+// router loses its internet for some seconds. A line that fails is started again and again.
+// It is kept in memory only.
+type simMemory struct {
+	id string // the SIM's identity, or "" when it cannot be read
+	// settled: UA_net_ipsec is known to work here, or the other value was already tried.
+	settled bool
+	// flippedFrom is the value to put back if the line does not register with the other one.
+	flippedFrom string
+	// written holds the settings already written. One the modem does not keep is not repeated.
+	written map[ecfgChange]bool
+}
+
+func (f *Factory) rememberSIM(ctx context.Context) {
+	id := ""
+	if m := cimiReply.FindStringSubmatch(f.Modem.AT(ctx, "AT+CIMI")); m != nil {
+		id = m[1]
+	}
+	if f.sim.written == nil || (id != "" && id != f.sim.id) {
+		f.sim = simMemory{id: id, written: map[ecfgChange]bool{}}
+	}
+}
+
 func parseECFG(reply string) (string, bool) {
 	m := ecfgReply.FindStringSubmatch(reply)
 	if m == nil {
@@ -42,12 +68,14 @@ func parseECFG(reply string) (string, bool) {
 	return m[1], true
 }
 
+// parsePLMN prefers the SIM's own network: it runs the IMS service, even while the SIM
+// is using the radio of another one.
 func parsePLMN(cops, cimi string) string {
-	if m := copsReply.FindStringSubmatch(cops); m != nil {
-		return m[1]
-	}
 	if m := cimiReply.FindStringSubmatch(cimi); m != nil {
 		return m[1][:5]
+	}
+	if m := copsReply.FindStringSubmatch(cops); m != nil {
+		return m[1]
 	}
 	return ""
 }
@@ -71,11 +99,10 @@ func (f *Factory) ecfgGet(ctx context.Context, key string) (string, bool) {
 }
 
 func (f *Factory) currentPLMN(ctx context.Context) string {
-	cops := f.Modem.AT(ctx, "AT+COPS?")
-	if plmn := parsePLMN(cops, ""); plmn != "" {
-		return plmn
+	if f.sim.id != "" {
+		return parsePLMN("", f.sim.id)
 	}
-	return parsePLMN("", f.Modem.AT(ctx, "AT+CIMI"))
+	return parsePLMN(f.Modem.AT(ctx, "AT+COPS?"), "")
 }
 
 // radioSettle returns how long to keep the radio off during AT+CFUN=4/1 so the IMS controller
@@ -105,11 +132,44 @@ func (f *Factory) provision(ctx context.Context) (changed bool) {
 		}
 	}
 	if cur, ok := f.ecfgGet(ctx, "UA_net_ipsec"); ok {
-		if want, known := knownIPsec(f.currentPLMN(ctx)); known && cur != want {
+		if want, known := knownIPsec(f.currentPLMN(ctx)); known && (cur == "0") != (want == "0") { // other values, such as 3, also registered where IPsec is used
 			updates = append(updates, ecfgChange{key: "UA_net_ipsec", value: want})
 		}
 	}
-	return f.applyECFG(ctx, updates)
+	fresh := updates[:0]
+	for _, u := range updates {
+		if !f.sim.written[u] {
+			fresh = append(fresh, u)
+		}
+	}
+	return f.applyECFG(ctx, fresh)
+}
+
+// mayFlipIPsec allows the fallback once per SIM, only for carriers whose setting is not known
+// and only with coverage: without it, a pending registration says nothing about IPsec.
+func (f *Factory) mayFlipIPsec(ctx context.Context) bool {
+	if f.sim.settled || f.sim.id == "" {
+		return false
+	}
+	if _, known := knownIPsec(f.currentPLMN(ctx)); known {
+		return false
+	}
+	return onNetwork.MatchString(f.Modem.AT(ctx, "AT+COPS?"))
+}
+
+// undoIPsec puts back the value the modem had before a fallback that did not help.
+func (f *Factory) undoIPsec(ctx context.Context) {
+	if f.sim.flippedFrom == "" {
+		return
+	}
+	old := f.sim.flippedFrom
+	f.sim.flippedFrom = ""
+	undo, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	if f.applyECFG(undo, []ecfgChange{{key: "UA_net_ipsec", value: old}}) {
+		f.Modem.AT(undo, imsOn)
+		log.Printf("volte: UA_net_ipsec=%s restored; the other value is not tried again on this SIM", old)
+	}
 }
 
 // flipIPsec toggles UA_net_ipsec ("1" <-> "0") as a one-shot fallback when registration stalls,
@@ -120,13 +180,14 @@ func (f *Factory) flipIPsec(ctx context.Context) (next string, changed bool) {
 		return "", false
 	}
 	switch cur {
-	case "1":
-		next = "0"
+	case "":
+		return "", false
 	case "0":
 		next = "1"
 	default:
-		return "", false
+		next = "0"
 	}
+	f.sim.flippedFrom = cur // even if it is interrupted below, the value may already be written
 	if !f.applyECFG(ctx, []ecfgChange{{key: "UA_net_ipsec", value: next}}) {
 		return "", false
 	}
@@ -141,6 +202,7 @@ func (f *Factory) applyECFG(ctx context.Context, updates []ecfgChange) bool {
 	for _, u := range updates {
 		reply := f.Modem.AT(ctx, fmt.Sprintf(`AT+ECFGSET=%q,%q`, u.key, u.value))
 		if final.MatchString(reply) {
+			f.sim.written[u] = true
 			applied++
 		}
 	}
@@ -155,6 +217,7 @@ func (f *Factory) applyECFG(ctx context.Context, updates []ecfgChange) bool {
 		undo, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
 		f.Modem.AT(undo, "AT+CFUN=1")
+		f.Modem.AT(undo, imsOn) // the next start finds nothing to change and would not turn it on
 		return false
 	}
 	f.Modem.AT(ctx, "AT+CFUN=1")
