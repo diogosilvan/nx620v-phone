@@ -81,11 +81,13 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq meson ninja-build pkg-config fakeroot binutils-aarch64-linux-gnu libssl-dev zlib1g-dev libzstd-dev
-          git init -q "$WORK/apk-tools" && cd "$WORK/apk-tools"
-          # The commit used by the OpenWrt build of the GX3000.
-          git fetch -q --depth 1 https://gitlab.alpinelinux.org/alpine/apk-tools.git ad83904cb7ce27acf3e132846026e6d148f32727
-          git checkout -q FETCH_HEAD
+          sudo apt-get install -y -qq meson ninja-build pkg-config zstd fakeroot binutils-aarch64-linux-gnu libssl-dev zlib1g-dev libzstd-dev
+          # The version and hash used by the OpenWrt build of the GX3000, from OpenWrt's own source archive:
+          # Alpine's server refuses GitHub's runners.
+          mkdir "$WORK/apk-tools" && cd "$WORK/apk-tools"
+          curl -sSfL --retry 3 -o apk.tar.zst https://sources.openwrt.org/apk-3.0.10_git20261208.tar.zst
+          echo '2c87d8a5216ed6b1c3f896b51c1c95a6d8893e0455d4dcc53e0b8e2b67a9855d  apk.tar.zst' | sha256sum -c
+          tar --zstd -xf apk.tar.zst --strip-components=1
           meson setup build -Ddefault_library=static -Ddocs=disabled -Dhelp=disabled -Dlua=disabled -Dpython=disabled -Dtests=disabled
           ninja -C build src/apk
 
